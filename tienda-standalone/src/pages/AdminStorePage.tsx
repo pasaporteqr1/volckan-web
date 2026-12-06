@@ -16,6 +16,7 @@ import AdminCarnetServicesTab from '../components/carnet/AdminCarnetServicesTab'
 import AdminOrdersTab from '../components/mercado/AdminOrdersTab';
 import { useAuth, isAuthorizedAdmin } from '../context/AuthContext';
 import AdminLoginModal from '../components/AdminLoginModal';
+import StoreTopBar from '../components/StoreTopBar';
 import './AdminStorePage.css';
 
 interface LocalStoreState {
@@ -1055,32 +1056,34 @@ export default function AdminStorePage() {
   }
 
   return (
-    <div className="admin-mercado-wrapper animate-fade-in">
+    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#0f172a' }}>
+      <StoreTopBar slogan="Modo Editor en Vivo · Volckan Store" />
+      <div className="admin-mercado-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '20px clamp(16px, 2.5vw, 36px) 60px' }}>
       {restoredDraftNotice && (
         <div style={{
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.3) 100%)',
-          border: '1px solid rgba(52, 211, 153, 0.45)',
+          background: '#ecfdf5',
+          border: '1px solid #a7f3d0',
           borderRadius: '12px',
           padding: '12px 18px',
-          color: '#ffffff',
+          color: '#065f46',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
           marginBottom: '16px',
-          boxShadow: '0 4px 14px rgba(16, 185, 129, 0.2)'
+          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ fontSize: '1.4rem' }}>🛡️</span>
             <div>
-              <strong style={{ display: 'block', color: '#6ee7b7', fontSize: '0.92rem' }}>Información Conservada Exitosamente</strong>
-              <span style={{ fontSize: '0.84rem', color: '#e2e8f0' }}>{restoredDraftNotice} Haz clic en <strong>"💾 Guardar en Firestore"</strong> para asegurarla en la nube sin error de tamaño.</span>
+              <strong style={{ display: 'block', color: '#047857', fontSize: '0.92rem' }}>Información Conservada Exitosamente</strong>
+              <span style={{ fontSize: '0.84rem', color: '#065f46' }}>{restoredDraftNotice} Haz clic en <strong>"💾 Guardar Cambios"</strong> para asegurarla en la nube.</span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setRestoredDraftNotice(null)}
-            style={{ background: 'transparent', border: 'none', color: '#cbd5e1', cursor: 'pointer', fontSize: '1.1rem', padding: '4px' }}
+            style={{ background: 'transparent', border: 'none', color: '#047857', cursor: 'pointer', fontSize: '1.1rem', padding: '4px' }}
             title="Descartar aviso"
           >
             ✕
@@ -1096,13 +1099,13 @@ export default function AdminStorePage() {
           </div>
           <div className="admin-mercado-heading">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ margin: 0 }}>Administrador del Ecosistema Volckan Store</h3>
-              <span style={{ fontSize: '0.74rem', fontFamily: 'monospace', fontWeight: 700, background: 'rgba(249, 115, 22, 0.2)', color: '#fb923c', padding: '2px 8px', borderRadius: '4px' }}>
-                VOLCKAN-ECOSISTEMA · CARNETS-V2
+              <h3 style={{ margin: 0 }}>Volckan Store · Modo Editor</h3>
+              <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 700, background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', padding: '2px 8px', borderRadius: '6px' }}>
+                ✏️ VISTA EDITABLE
               </span>
             </div>
             <p>
-              Gestiona el catálogo de software SaaS, hardware de acceso, insumos de credencialización y el servicio de carnets inteligentes.
+              Edita en vivo productos, categorías, suites, pedidos y el servicio de carnets con la misma vista de tu tienda.
             </p>
           </div>
         </div>
@@ -1117,20 +1120,20 @@ export default function AdminStorePage() {
             }}
             title="Regresar a la tienda en línea"
             style={{
-              padding: '0.6rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: '#f8fafc',
+              padding: '0.55rem 0.95rem',
+              borderRadius: '10px',
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#0f172a',
               cursor: 'pointer',
               fontWeight: 600,
-              fontSize: '0.88rem',
+              fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem'
             }}
           >
-            ← Volver a la Tienda
+            ← Ver Tienda
           </button>
 
           {currentUser ? (
@@ -1143,14 +1146,14 @@ export default function AdminStorePage() {
               }}
               title={`Cerrar sesión de administrador (${currentUser?.email || ''})`}
               style={{
-                padding: '0.6rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                background: 'rgba(239, 68, 68, 0.15)',
-                color: '#fca5a5',
+                padding: '0.55rem 0.95rem',
+                borderRadius: '10px',
+                border: '1px solid #fecaca',
+                background: '#fef2f2',
+                color: '#b91c1c',
                 cursor: 'pointer',
                 fontWeight: 600,
-                fontSize: '0.88rem',
+                fontSize: '0.86rem',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.4rem'
@@ -1166,9 +1169,9 @@ export default function AdminStorePage() {
                 gap: '6px',
                 padding: '6px 12px',
                 borderRadius: '8px',
-                background: 'rgba(16, 185, 129, 0.15)',
-                border: '1px solid rgba(52, 211, 153, 0.35)',
-                color: '#34d399',
+                background: '#ecfdf5',
+                border: '1px solid #a7f3d0',
+                color: '#047857',
                 fontSize: '0.82rem',
                 fontWeight: 700
               }}>
@@ -1184,9 +1187,9 @@ export default function AdminStorePage() {
                 style={{
                   padding: '0.55rem 0.85rem',
                   borderRadius: '8px',
-                  border: '1px solid rgba(59, 130, 246, 0.4)',
-                  background: 'rgba(59, 130, 246, 0.15)',
-                  color: '#93c5fd',
+                  border: '1px solid #bae6fd',
+                  background: '#f0f9ff',
+                  color: '#0369a1',
                   cursor: 'pointer',
                   fontWeight: 600,
                   fontSize: '0.82rem',
@@ -3412,6 +3415,7 @@ export default function AdminStorePage() {
         onClose={() => setIsAuthModalOpen(false)} 
         onSuccess={() => setIsAuthModalOpen(false)} 
       />
+      </div>
     </div>
   );
 }

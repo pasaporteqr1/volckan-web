@@ -393,33 +393,30 @@ export default function StorePage() {
   };
 
   const [filterBadge, setFilterBadge] = useState<'all' | 'offers' | 'bestsellers'>('all');
+  const [isImpresionesOpen, setIsImpresionesOpen] = useState<boolean>(false);
 
-  // Departamentos y Categorías activas (configuración en Firestore o por defecto)
+  // Detecta la categoría de Impresiones y Credenciales (por ID o nombre real en Firestore) sin duplicarla
+  const isImpresionesCategory = (cat?: { id?: string; label?: string } | null): boolean => {
+    if (!cat) return false;
+    if (cat.id === 'insumos') return true;
+    const norm = (cat.label || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return norm.includes('impresion') || norm.includes('credencial');
+  };
+
+  // Departamentos y Categorías activas (exactamente las mismas que en Gestionar Categorías del Admin)
   const categories = useMemo(() => {
     const rawCategories: MercadoCategory[] = (storeCategories && Array.isArray(storeCategories) && storeCategories.length > 0)
       ? [...storeCategories].sort((a, b) => (a.order || 0) - (b.order || 0))
       : DEFAULT_MERCADO_DEPARTMENTS;
 
-    const normalizedCategories = rawCategories
-      .filter(c => c.id !== 'tarjetas')
-      .map(c => (
-        c.id === 'insumos'
-          ? { ...c, label: 'Impresiones & Credenciales', icon: '🖨️' }
-          : c
-      ));
-
-    if (!normalizedCategories.some(c => c.id === 'insumos')) {
-      normalizedCategories.push({
-        id: 'insumos',
-        label: 'Impresiones & Credenciales',
-        icon: '🖨️',
-        description: 'Servicio de carnets, tarjetas de presentación y credenciales'
-      });
-    }
+    const filtered = rawCategories.filter(c => c.id !== 'tarjetas');
 
     return [
       { id: 'todos', label: 'Todo el Catálogo', icon: '⚡' },
-      ...normalizedCategories
+      ...filtered
     ];
   }, [storeCategories]);
 
@@ -427,8 +424,8 @@ export default function StorePage() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { todos: allProducts.length };
     categories.forEach(cat => {
-      if (cat.id === 'insumos') {
-        counts[cat.id] = allProducts.filter(p => p.category === 'insumos' || p.category === 'tarjetas').length;
+      if (isImpresionesCategory(cat)) {
+        counts[cat.id] = allProducts.filter(p => p.category === cat.id || p.category === 'insumos' || p.category === 'tarjetas').length;
       } else if (cat.id !== 'todos') {
         counts[cat.id] = allProducts.filter(p => p.category === cat.id).length;
       }
@@ -459,10 +456,12 @@ export default function StorePage() {
     let list = allProducts;
 
     // Filtro por categoría
-    if (selectedCategory === 'insumos') {
-      list = list.filter(p => p.category === 'insumos' || p.category === 'tarjetas');
-    } else if (selectedCategory !== 'todos') {
-      list = list.filter(p => p.category === selectedCategory);
+    if (selectedCategory !== 'todos') {
+      if (isImpresionesCategory(currentCatObj)) {
+        list = list.filter(p => p.category === selectedCategory || p.category === 'insumos' || p.category === 'tarjetas');
+      } else {
+        list = list.filter(p => p.category === selectedCategory);
+      }
     }
 
     // Filtro por insignias / ofertas rápidas
@@ -543,8 +542,7 @@ export default function StorePage() {
               >
                 <option value="todos">Todos los Departamentos</option>
                 <option value="colecciones">📦 Suites & Paquetes</option>
-                <option value="insumos">🖨️ Impresiones &amp; Credenciales</option>
-                {categories.filter(c => c.id !== 'todos' && c.id !== 'insumos').map(c => (
+                {categories.filter(c => c.id !== 'todos').map(c => (
                   <option key={c.id} value={c.id}>
                     {c.icon} {c.label}
                   </option>
@@ -765,6 +763,7 @@ export default function StorePage() {
                   {categories.map(cat => {
                     const isSelected = selectedCategory === cat.id;
                     const count = categoryCounts[cat.id] || 0;
+                    const hasSubServices = isImpresionesCategory(cat);
 
                     return (
                       <div key={cat.id} className="sidebar-cat-group">
@@ -775,17 +774,36 @@ export default function StorePage() {
                             onClick={() => {
                               soundEffects.playClick();
                               setSelectedCategory(cat.id);
+                              if (hasSubServices) {
+                                setIsImpresionesOpen(prev => !prev);
+                              }
                             }}
+                            aria-expanded={hasSubServices ? isImpresionesOpen : undefined}
                           >
                             <div className="sidebar-cat-left">
                               <span className="sidebar-cat-emoji">{cat.icon}</span>
                               <span className="sidebar-cat-name">{cat.label}</span>
                             </div>
-                            <span className="sidebar-cat-number">{count}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span className="sidebar-cat-number">{count}</span>
+                              {hasSubServices && (
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    fontSize: '0.78rem',
+                                    color: '#64748b',
+                                    transition: 'transform 0.2s ease',
+                                    transform: isImpresionesOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                                  }}
+                                >
+                                  ▾
+                                </span>
+                              )}
+                            </div>
                           </button>
                         </div>
 
-                        {cat.id === 'insumos' && (
+                        {hasSubServices && isImpresionesOpen && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
                             <button
                               type="button"
@@ -975,7 +993,7 @@ export default function StorePage() {
             </div>
 
             {/* Si está en Impresiones & Credenciales (o Todos), mostrar el banner interactivo de Tarjetas */}
-            {(selectedCategory === 'insumos' || selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
+            {(isImpresionesCategory(currentCatObj) || selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
                 background: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%)',
                 border: '1.5px solid #a7f3d0',
@@ -1023,8 +1041,8 @@ export default function StorePage() {
               </div>
             )}
 
-            {/* Si está en Insumos & Credenciales (o Todos), mostrar el banner interactivo de Carnetización */}
-            {(selectedCategory === 'insumos' || selectedCategory === 'todos') && (
+            {/* Si está en Impresiones & Credenciales (o Todos), mostrar el banner interactivo de Carnetización */}
+            {(isImpresionesCategory(currentCatObj) || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
                 background: 'linear-gradient(135deg, #ffffff 0%, #fff7ed 100%)',
                 border: '1.5px solid #fed7aa',
@@ -2047,6 +2065,7 @@ export default function StorePage() {
                 {categories.map(cat => {
                   const isSelected = selectedCategory === cat.id;
                   const count = categoryCounts[cat.id] || 0;
+                  const hasSubServices = isImpresionesCategory(cat);
 
                   return (
                     <div key={cat.id} className="mobile-drawer-group">
@@ -2057,18 +2076,36 @@ export default function StorePage() {
                           onClick={() => {
                             soundEffects.playClick();
                             setSelectedCategory(cat.id);
-                            setIsMobileDrawerOpen(false);
+                            if (hasSubServices) {
+                              setIsImpresionesOpen(prev => !prev);
+                            } else {
+                              setIsMobileDrawerOpen(false);
+                            }
                           }}
+                          aria-expanded={hasSubServices ? isImpresionesOpen : undefined}
                         >
                           <span className="mobile-cat-emoji">{cat.icon}</span>
                           <div className="mobile-cat-info">
                             <span className="mobile-cat-name">{cat.label}</span>
                           </div>
                           <span className="mobile-cat-count">{count}</span>
+                          {hasSubServices && (
+                            <span
+                              style={{
+                                marginLeft: '4px',
+                                fontSize: '0.82rem',
+                                color: '#64748b',
+                                transition: 'transform 0.2s ease',
+                                transform: isImpresionesOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                              }}
+                            >
+                              ▾
+                            </span>
+                          )}
                         </button>
                       </div>
 
-                      {cat.id === 'insumos' && (
+                      {hasSubServices && isImpresionesOpen && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginBottom: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
                           <button
                             type="button"

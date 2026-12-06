@@ -1913,3 +1913,237 @@
 
 
 
+
+
+/* ==========================================================================
+   MODO EDITOR EN TEMA CLARO (PARIDAD VISUAL CON LA TIENDA BLANCA)
+   ========================================================================== */
+
+.admin-mercado-wrapper {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-mercado-header {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.admin-mercado-icon-wrap {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.12);
+}
+
+.admin-mercado-heading h3 {
+  color: #0f172a;
+}
+
+.admin-mercado-heading p {
+  color: #475569;
+}
+
+.btn-mercado-secondary,
+.btn-mercado-settings-drawer {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.btn-mercado-secondary:hover,
+.btn-mercado-settings-drawer:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+}
+
+.btn-mercado-danger {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fecaca !important;
+}
+
+.btn-mercado-danger:hover {
+  background: #fee2e2 !important;
+}
+
+/* Subtabs y barra de controles estilo tienda */
+.admin-tienda-subtabs,
+.admin-mercado-stats-bar,
+.admin-mercado-controls,
+.admin-catalog-toolbar,
+.admin-filter-bar,
+.admin-mercado-config-card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.admin-tienda-subtab-btn {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.admin-tienda-subtab-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.admin-tienda-subtab-btn.active {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+
+/* Tarjetas de productos y colecciones iguales a la tienda blanca */
+.admin-product-card,
+.admin-collection-card,
+.admin-stat-card,
+.admin-empty-state {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+.admin-product-card:hover,
+.admin-collection-card:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09) !important;
+}
+
+.admin-product-title,
+.admin-collection-title,
+.admin-stat-value,
+.drawer-config-title,
+.drawer-dept-title,
+.admin-modal-header h3,
+.admin-modal-header h4 {
+  color: #0f172a !important;
+}
+
+.admin-product-desc,
+.admin-product-meta,
+.admin-collection-desc,
+.admin-stat-label,
+.drawer-config-desc,
+.drawer-dept-meta,
+.admin-form-label {
+  color: #475569 !important;
+}
+
+.admin-product-price {
+  color: #0f172a !important;
+}
+
+.admin-cat-chip,
+.admin-filter-pill {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.admin-cat-chip.active,
+.admin-filter-pill.active {
+  background: #fff7ed !important;
+  color: #c2410c !important;
+  border-color: #f97316 !important;
+}
+
+/* Inputs y selects limpios */
+.admin-mercado-wrapper input[type="text"],
+.admin-mercado-wrapper input[type="number"],
+.admin-mercado-wrapper input[type="email"],
+.admin-mercado-wrapper input[type="url"],
+.admin-mercado-wrapper select,
+.admin-mercado-wrapper textarea,
+.admin-drawer-panel input,
+.admin-drawer-panel select,
+.admin-drawer-panel textarea,
+.admin-modal-content input,
+.admin-modal-content select,
+.admin-modal-content textarea {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.admin-mercado-wrapper input::placeholder,
+.admin-mercado-wrapper textarea::placeholder,
+.admin-drawer-panel input::placeholder,
+.admin-modal-content input::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Drawer de Ajustes & Categorías (Fondo Blanco) */
+.admin-drawer-overlay,
+.admin-modal-overlay {
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+.admin-drawer-panel,
+.admin-modal-content {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.18) !important;
+}
+
+.admin-drawer-header,
+.admin-drawer-tabs,
+.admin-drawer-footer,
+.admin-modal-header,
+.admin-modal-footer {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.admin-drawer-header h3,
+.admin-drawer-header h4 {
+  color: #0f172a !important;
+}
+
+.admin-drawer-tab-btn {
+  background: #ffffff !important;
+  color: #475569 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.admin-drawer-tab-btn.active {
+  background: #fff7ed !important;
+  color: #c2410c !important;
+  border-color: #f97316 !important;
+}
+
+.drawer-dept-card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.drawer-dept-card:hover {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+.drawer-dept-icon {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.admin-drawer-close,
+.admin-modal-close,
+.btn-drawer-cancel {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.admin-drawer-close:hover,
+.admin-modal-close:hover,
+.btn-drawer-cancel:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}

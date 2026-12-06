@@ -2,13 +2,13 @@
   --font-family-base: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-family-display: 'Outfit', system-ui, -apple-system, sans-serif;
 
-  /* HSL Color Palette */
-  --bg-primary: #0a0f1d;
-  --bg-secondary: #0f172a;
-  --bg-surface: #1e293b;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(56, 189, 248, 0.25);
-  
+  /* Light Retail Palette (Fondo Blanco Volckan Store) */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8fafc;
+  --bg-surface: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-glow: rgba(2, 132, 199, 0.25);
+
   --primary-color: #0284c7;
   --primary-hover: #0369a1;
   --accent-amber: #f59e0b;
@@ -16,8 +16,8 @@
   --accent-purple: #8b5cf6;
   --accent-rose: #f43f5e;
 
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
   --text-subtle: #64748b;
 }
 
@@ -48,12 +48,12 @@ button, input, select, textarea {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0f1d;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #94a3b8;
 }
