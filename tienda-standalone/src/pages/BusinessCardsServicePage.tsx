@@ -134,7 +134,7 @@ export default function BusinessCardsServicePage() {
     }
   };
 
-  const targetPhone = storeConfig.whatsappPhone || CONTACT.whatsappPhone || '50252493030';
+  const targetPhone = storeConfig.whatsappPhone || CONTACT.whatsappPhone || '50246741239';
   const waText = encodeURIComponent(
     [
       '¡Hola Tecno Volckánica! 👋',

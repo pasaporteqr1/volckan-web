@@ -33,7 +33,8 @@ export default function StorePage() {
     products: rawProducts, 
     collections: allCollections, 
     categories: storeCategories, 
-    storeConfig: mercadoConfig
+    storeConfig: mercadoConfig,
+    loading: storeLoading
   } = useStoreConfig();
 
   // Solo mostrar productos activos (ocultar borradores o deshabilitados desde el panel)
@@ -356,7 +357,7 @@ export default function StorePage() {
     ].filter(Boolean);
 
     const message = encodeURIComponent(lines.join('\n'));
-    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50252493030';
+    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50246741239';
     return `https://wa.me/${phone}?text=${message}`;
   };
 
@@ -371,7 +372,7 @@ export default function StorePage() {
       '¿Podrían brindarme asesoría técnica y detalles de implementación? ¡Gracias!'
     ];
     const message = encodeURIComponent(lines.join('\n'));
-    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50252493030';
+    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50246741239';
     return `https://wa.me/${phone}?text=${message}`;
   };
 
@@ -387,7 +388,7 @@ export default function StorePage() {
       '¿Podrían darme más información para coordinar la activación? ¡Muchas gracias!'
     ];
     const message = encodeURIComponent(lines.join('\n'));
-    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50252493030';
+    const phone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50246741239';
     return `https://wa.me/${phone}?text=${message}`;
   };
 
@@ -487,12 +488,12 @@ export default function StorePage() {
             <span className="announcement-badge">⚡ Volckan</span>
             <span className="announcement-text">{mercadoConfig.announcement || 'Ecosistema Tecnológico Volckan · Implementación, Licencias y Soporte Técnico Especializado'}</span>
             <a 
-              href={`https://wa.me/${mercadoConfig.whatsappPhone || '50252493030'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información de sus aplicaciones y soluciones.')}`}
+              href={`https://wa.me/${mercadoConfig.whatsappPhone || '50246741239'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información de sus aplicaciones y soluciones.')}`}
               target="_blank"
               rel="noopener noreferrer"
               className="announcement-link"
             >
-              <span>Ventas & Asesoría: <strong>{mercadoConfig.whatsappPhone || '5249-3030'}</strong></span>
+              <span>Ventas & Asesoría: <strong>{mercadoConfig.whatsappPhone || '+502 4674-1239'}</strong></span>
             </a>
           </div>
         </div>
@@ -533,7 +534,7 @@ export default function StorePage() {
 
             <input 
               type="text" 
-              placeholder="Buscar por título, material, grado o palabra clave..."
+              placeholder="Buscar software, hardware, carnets, tarjetas o servicios..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="amazon-search-input"
@@ -660,20 +661,40 @@ export default function StorePage() {
       {/* Micro-cinta de Confianza y Garantías (Discreta y de Baja Carga Visual) */}
       <div className="mercado-trust-microbar">
         <div className="trust-microbar-inner">
-          <span className="trust-pill"><span>🛡️</span> Garantía pedagógica docente</span>
+          <span className="trust-pill"><span>🛡️</span> Soporte técnico especializado</span>
           <span className="trust-divider">·</span>
           <span className="trust-pill"><span>🚚</span> Envíos a todo el país (24-48 hrs)</span>
           <span className="trust-divider">·</span>
-          <span className="trust-pill"><span>⚡</span> Precios directos de imprenta</span>
+          <span className="trust-pill"><span>⚡</span> Soluciones digitales e impresión directa</span>
           <span className="trust-divider">·</span>
-          <span className="trust-pill"><span>📄</span> Factura y cotizaciones formales</span>
+          <span className="trust-pill"><span>📄</span> Factura FEL y cotizaciones formales</span>
         </div>
       </div>
 
-      {/* Toast flotante de producto agregado */}
+      {/* Toast flotante de producto agregado con acción directa al checkout */}
       {addedNotice && (
-        <div className="amazon-toast animate-slide-down">
+        <div className="amazon-toast animate-slide-down" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <span>✅ {addedNotice}</span>
+          <button
+            type="button"
+            onClick={() => {
+              soundEffects.playClick();
+              setAddedNotice(null);
+              navigate('/checkout');
+            }}
+            style={{
+              background: '#ffffff',
+              color: '#0f172a',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '5px 11px',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              cursor: 'pointer'
+            }}
+          >
+            Ir a pagar ➔
+          </button>
         </div>
       )}
 
@@ -812,7 +833,7 @@ export default function StorePage() {
                 <span className="whatsapp-card-title">💬 ¿Cotización Empresarial?</span>
                 <p className="whatsapp-card-desc">Atención personalizada, cotizaciones formales y facturación electrónica FEL para empresas y colegios.</p>
                 <a
-                  href={`https://wa.me/${mercadoConfig.whatsappPhone || '50252493030'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información y cotización de soluciones empresariales.')}`}
+                  href={`https://wa.me/${mercadoConfig.whatsappPhone || '50246741239'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información y cotización de soluciones empresariales.')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="whatsapp-card-btn"
@@ -828,7 +849,18 @@ export default function StorePage() {
               ÁREA PRINCIPAL DE PRODUCTOS (4 Columnas en Web)
               ============================================================== */}
           <section className="mercado-catalog-content">
-            {allProducts.length === 0 ? (
+            {storeLoading && allProducts.length === 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '18px', padding: '12px 0' }}>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                  <div key={n} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ height: '160px', borderRadius: '12px', background: '#e2e8f0' }} />
+                    <div style={{ height: '16px', width: '80%', borderRadius: '6px', background: '#e2e8f0' }} />
+                    <div style={{ height: '12px', width: '55%', borderRadius: '6px', background: '#f1f5f9' }} />
+                    <div style={{ height: '34px', width: '100%', borderRadius: '10px', background: '#e2e8f0', marginTop: 'auto' }} />
+                  </div>
+                ))}
+              </div>
+            ) : allProducts.length === 0 ? (
               <div className="mercado-prelaunch-box animate-fade-in">
                 <div className="prelaunch-badge-tag">
                   <span>🚀 Ecosistema en Sincronización</span>
@@ -865,7 +897,7 @@ export default function StorePage() {
                 <div className="prelaunch-contact-box">
                   <p>¿Deseas cotizar o consultar disponibilidad para tu empresa de forma anticipada?</p>
                   <a 
-                    href={`https://wa.me/${mercadoConfig.whatsappPhone || '50252493030'}?text=${encodeURIComponent('¡Hola Tecno Volckánica! Me gustaría consultar sobre las aplicaciones y soluciones del ecosistema.')}`}
+                    href={`https://wa.me/${mercadoConfig.whatsappPhone || '50246741239'}?text=${encodeURIComponent('¡Hola Tecno Volckánica! Me gustaría consultar sobre las aplicaciones y soluciones del ecosistema.')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-prelaunch-whatsapp"
@@ -919,11 +951,11 @@ export default function StorePage() {
               </div>
             </div>
 
-            {/* Si está en Tarjetas de Presentación (o Todos), mostrar el banner interactivo de Pliego Arch B */}
+            {/* Si está en Tarjetas de Presentación (o Todos), mostrar el banner interactivo de Tarjetas */}
             {(selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
-                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(6, 78, 59, 0.55) 100%)',
-                border: '1.5px solid rgba(16, 185, 129, 0.45)',
+                background: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%)',
+                border: '1.5px solid #a7f3d0',
                 borderRadius: '16px',
                 padding: '22px 26px',
                 marginBottom: '20px',
@@ -932,17 +964,17 @@ export default function StorePage() {
                 justifyContent: 'space-between',
                 gap: '20px',
                 flexWrap: 'wrap',
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)'
+                boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)'
               }}>
                 <div style={{ flex: 1, minWidth: '260px' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#34d399', padding: '3px 10px', borderRadius: '20px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '8px' }}>
-                    <span>🪪</span> VOLCKAN PRINT STUDIO · ARCH B (12"×18")
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#d1fae5', border: '1px solid #6ee7b7', color: '#047857', padding: '3px 10px', borderRadius: '20px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '8px' }}>
+                    <span>🪪</span> VOLCKAN PRINT STUDIO
                   </div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: '1.22rem', fontWeight: 800, color: '#ffffff' }}>
-                    Tarjetas de Presentación en Pliego Arch B
+                  <h3 style={{ margin: '0 0 6px', fontSize: '1.22rem', fontWeight: 800, color: '#0f172a' }}>
+                    Tarjetas de Presentación y Volantes
                   </h3>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#cbd5e1', lineHeight: 1.5 }}>
-                    Sube tu diseño frontal y posterior, ajusta zoom, rotación, brillo y corte con guías de guillotina, elige cuántos pliegos necesitas (24 tarjetas por pliego) y descarga tu PDF Arch B listo para impresión.
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.5 }}>
+                    Sube tu diseño frontal y posterior, ajusta zoom, rotación, brillo y corte con guías de guillotina, elige cuántos pliegos necesitas (24 tarjetas por pliego) y descarga tu PDF listo para impresión.
                   </p>
                 </div>
                 <button
@@ -960,7 +992,7 @@ export default function StorePage() {
                     fontWeight: 800,
                     fontSize: '0.9rem',
                     cursor: 'pointer',
-                    boxShadow: '0 6px 18px rgba(16, 185, 129, 0.35)'
+                    boxShadow: '0 6px 18px rgba(16, 185, 129, 0.28)'
                   }}
                 >
                   🪪 Abrir Estudio de Tarjetas ➔
@@ -971,8 +1003,8 @@ export default function StorePage() {
             {/* Si está en Insumos & Credenciales (o Todos), mostrar el banner interactivo de Carnetización */}
             {(selectedCategory === 'insumos' || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
-                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.9) 50%, rgba(127, 29, 29, 0.4) 100%)',
-                border: '1.5px solid rgba(249, 115, 22, 0.4)',
+                background: 'linear-gradient(135deg, #ffffff 0%, #fff7ed 100%)',
+                border: '1.5px solid #fed7aa',
                 borderRadius: '16px',
                 padding: '24px 28px',
                 marginBottom: '24px',
@@ -981,22 +1013,22 @@ export default function StorePage() {
                 justifyContent: 'space-between',
                 gap: '24px',
                 flexWrap: 'wrap',
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)'
+                boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)'
               }}>
                 <div style={{ flex: 1, minWidth: '280px' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(249, 115, 22, 0.15)', border: '1px solid rgba(249, 115, 22, 0.4)', color: '#fb923c', padding: '3px 10px', borderRadius: '20px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '8px' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#ffedd5', border: '1px solid #fdba74', color: '#c2410c', padding: '3px 10px', borderRadius: '20px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '8px' }}>
                     <span>🪪</span> SERVICIO DE CARNETIZACIÓN INTELIGENTE
                   </div>
-                  <h3 style={{ margin: '0 0 6px 0', fontSize: '1.35rem', color: '#ffffff', fontFamily: 'Outfit, sans-serif' }}>
-                    Emisión de Carnets PVC Calibre 30 & Digital QR
+                  <h3 style={{ margin: '0 0 6px 0', fontSize: '1.35rem', color: '#0f172a', fontFamily: 'Outfit, sans-serif' }}>
+                    Emisión de Carnets PVC Calibre 30 &amp; Digitales
                   </h3>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#cbd5e1', lineHeight: '1.5', maxWidth: '620px' }}>
-                    Permite a tus colaboradores, estudiantes o clientes subir sus datos y fotografía con un simple enlace. Diseña y emite carnets imprimibles en PVC de grado bancario con código QR de acceso o emergencia SOS.
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: '1.5', maxWidth: '620px' }}>
+                    Permite a tus colaboradores, estudiantes o clientes subir sus datos y fotografía con un simple enlace. Diseña y emite carnets imprimibles en PVC de grado bancario con verificación de acceso o emergencia SOS.
                   </p>
                   <div style={{ display: 'flex', gap: '14px', marginTop: '12px', flexWrap: 'wrap', fontSize: '0.78rem' }}>
-                    <span style={{ color: '#34d399', fontWeight: 600 }}>✓ Formato CR80 bancario</span>
-                    <span style={{ color: '#38bdf8', fontWeight: 600 }}>✓ QR dinámico escaneable</span>
-                    <span style={{ color: '#fb923c', fontWeight: 600 }}>✓ Pases digitales al instante</span>
+                    <span style={{ color: '#047857', fontWeight: 700 }}>✓ Formato CR80 bancario</span>
+                    <span style={{ color: '#0369a1', fontWeight: 700 }}>✓ Verificación escaneable</span>
+                    <span style={{ color: '#c2410c', fontWeight: 700 }}>✓ Pases digitales al instante</span>
                   </div>
                 </div>
 
@@ -1019,13 +1051,13 @@ export default function StorePage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
-                      boxShadow: '0 4px 16px rgba(249, 115, 22, 0.4)'
+                      boxShadow: '0 4px 14px rgba(249, 115, 22, 0.32)'
                     }}
                   >
-                    <span>🎨 Abrir Formulario & Diseñador</span>
+                    <span>🎨 Abrir Formulario &amp; Diseñador</span>
                     <span>➔</span>
                   </button>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Enlace compartible para tus usuarios</span>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Enlace compartible para tus usuarios</span>
                 </div>
               </div>
             )}
@@ -1250,7 +1282,7 @@ export default function StorePage() {
                 </div>
               </div>
               <a
-                href={`https://wa.me/${mercadoConfig.whatsappPhone || '50252493030'}?text=${encodeURIComponent('¡Hola Tecno Volckánica! Me gustaría cotizar soluciones y licencias para una organización.')}`}
+                href={`https://wa.me/${mercadoConfig.whatsappPhone || '50246741239'}?text=${encodeURIComponent('¡Hola Tecno Volckánica! Me gustaría cotizar soluciones y licencias para una organización.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inst-banner-btn"
@@ -2096,7 +2128,7 @@ export default function StorePage() {
                   <p className="support-card-desc">Atención por WhatsApp para organizaciones e instituciones.</p>
                 </div>
                 <a
-                  href={`https://wa.me/${mercadoConfig.whatsappPhone || '50252493030'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información de sus soluciones de software y hardware.')}`}
+                  href={`https://wa.me/${mercadoConfig.whatsappPhone || '50246741239'}?text=${encodeURIComponent('Hola Tecno Volckánica, deseo información de sus soluciones de software y hardware.')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mobile-support-link"

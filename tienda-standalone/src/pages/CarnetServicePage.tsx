@@ -252,7 +252,7 @@ export default function CarnetServicePage() {
 
   // Enviar confirmación comercial a WhatsApp
   const handleShareToWhatsApp = () => {
-    const phone = carnetConfig.supportPhone || storeConfig.whatsappPhone || '50252493030';
+    const phone = carnetConfig.supportPhone || storeConfig.whatsappPhone || '50246741239';
     const text = [
       `¡Hola ${carnetConfig.institutionName}! 👋`,
       `He completado mi registro de acreditación y credencial oficial:`,
@@ -288,6 +288,28 @@ export default function CarnetServicePage() {
       {/* Hero Header Limpio */}
       <section className="carnet-hero-banner clean-form-hero">
         <div className="carnet-hero-container">
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-start', marginBottom: '4px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                navigate('/');
+              }}
+              style={{
+                padding: '8px 14px',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#0f172a',
+                fontWeight: 600,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              ← Volver a la Tienda
+            </button>
+          </div>
           <div className="carnet-hero-badge">
             <span>🪪</span> SISTEMA OFICIAL DE REGISTRO & ACREDITACIÓN
           </div>

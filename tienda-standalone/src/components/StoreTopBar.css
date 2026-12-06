@@ -1,11 +1,15 @@
+/* ==========================================================================
+   STORE TOP BAR - TEMA CLARO / FONDO BLANCO RETAIL
+   ========================================================================== */
+
 .store-top-bar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(15, 23, 42, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
   width: 100%;
   transition: all 0.25s ease;
 }
@@ -13,7 +17,7 @@
 .store-top-bar-content {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0.65rem 1.25rem;
+  padding: 0.6rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -35,10 +39,9 @@
 }
 
 .store-logo-img {
-  max-height: 38px;
+  max-height: 36px;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
 }
 
 .store-brand-texts {
@@ -48,29 +51,29 @@
 
 .store-brand-title {
   font-family: 'Outfit', sans-serif;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 1.05rem;
-  color: #f8fafc;
+  color: #0f172a;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
 
 .store-brand-subtitle {
-  font-size: 0.76rem;
-  color: #94a3b8;
+  font-size: 0.75rem;
+  color: #64748b;
   font-weight: 500;
 }
 
 .store-top-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .store-top-icon-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f1f5f9;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
   width: 36px;
   height: 36px;
   border-radius: 9999px;
@@ -83,7 +86,8 @@
 }
 
 .store-top-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: #f1f5f9;
+  border-color: #cbd5e1;
   transform: scale(1.05);
 }
 
@@ -91,30 +95,30 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: #25D366;
-  color: #0b2e16;
+  background: #16a34a;
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.82rem;
   padding: 0.45rem 0.85rem;
   border-radius: 9999px;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.22);
   transition: all 0.2s ease;
 }
 
 .store-top-wa-btn:hover {
-  background: #22c35e;
+  background: #15803d;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(37, 211, 102, 0.35);
+  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.3);
 }
 
 .store-top-admin-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(2, 132, 199, 0.15);
-  border: 1px solid rgba(2, 132, 199, 0.4);
-  color: #38bdf8;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.45rem 0.8rem;
@@ -124,8 +128,8 @@
 }
 
 .store-top-admin-btn:hover {
-  background: rgba(2, 132, 199, 0.28);
-  border-color: #38bdf8;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
   transform: translateY(-1px);
 }
 
@@ -133,9 +137,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f8fafc;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.45rem 0.8rem;
@@ -145,8 +149,8 @@
 }
 
 .store-top-portal-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: #f1f5f9;
+  border-color: #94a3b8;
   transform: translateY(-1px);
 }
 
@@ -164,4 +168,3 @@
     padding: 0.45rem 0.6rem;
   }
 }
-

@@ -327,10 +327,10 @@ export default function AdminStorePage() {
 
   // Configuración del Mercado
   const mercadoConfig = localConfig.mercadoConfig || {
-    announcement: "Envíos a todo el país en 24-48 hrs · Descuentos por volumen para colegios y docentes",
-    whatsappPhone: "50252493030",
-    bannerTitle: "Mercado Educativo & Creativo",
-    bannerSubtitle: "Materiales didácticos, cuentos y proyectos pedagógicos directos de la editorial",
+    announcement: "Ecosistema Tecnológico Volckan · Software, Carnetización e Impresión Empresarial",
+    whatsappPhone: "50246741239",
+    bannerTitle: "Volckan Store & Ecosistema de Soluciones",
+    bannerSubtitle: "Licencias de software, módulos POS, carnetización inteligente y hardware empresarial",
     showPromoStrip: true
   };
 
@@ -569,7 +569,7 @@ export default function AdminStorePage() {
   };
 
   const handleRestoreDefaultDepartments = async () => {
-    if (window.confirm('¿Restaurar los 6 departamentos pedagógicos originales de la editorial? No se eliminarán tus productos existentes.')) {
+    if (window.confirm('¿Restaurar los departamentos originales de Volckan Store? No se eliminarán tus productos existentes.')) {
       soundEffects.playClick();
       await commitDepartments(DEFAULT_MERCADO_DEPARTMENTS);
       soundEffects.playSuccessFanfare();
@@ -1679,7 +1679,7 @@ export default function AdminStorePage() {
           </div>
           <h3>Catálogo en Modo Limpio (0 productos)</h3>
           <p>
-            El catálogo está listo para subir los productos oficiales de la editorial. 
+            El catálogo está listo para subir los productos oficiales de Volckan Store. 
             Haz clic en <strong>＋ Nuevo Producto</strong> para registrar tu primer artículo con fotos, descripciones y precios reales,
             o haz clic en <strong>♻️ Restaurar Catálogo Base</strong> si deseas recuperar los 18 productos de ejemplo.
           </p>
@@ -2378,7 +2378,7 @@ export default function AdminStorePage() {
                     rows={3}
                     value={editingCollection.description || ''}
                     onChange={(e) => setEditingCollection({ ...editingCollection, description: e.target.value })}
-                    placeholder="Describe el valor pedagógico, literario o artístico de la colección completa..."
+                    placeholder="Describe el valor comercial, operativo o tecnológico de la suite o paquete..."
                   />
                 </div>
               </div>
@@ -2820,7 +2820,7 @@ export default function AdminStorePage() {
                     {originalDepartmentId ? 'Editar Departamento' : 'Nuevo Departamento / Categoría'}
                   </h3>
                   <span className="admin-modal-subtitle">
-                    Configura el nombre, emoji identificador y descripción pedagógica
+                    Configura el nombre, emoji identificador y descripción del departamento
                   </span>
                 </div>
               </div>
@@ -3323,7 +3323,7 @@ export default function AdminStorePage() {
                       type="text"
                       value={mercadoConfig.whatsappPhone || ''}
                       onChange={(e) => updateMercadoConfig('whatsappPhone', e.target.value)}
-                      placeholder="Ej: 50252493030"
+                      placeholder="Ej: 50246741239"
                     />
                     <small style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '4px' }}>
                       A este número se dirigirán los botones de "Comprar Ya en WhatsApp" del catálogo.

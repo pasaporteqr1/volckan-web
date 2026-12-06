@@ -1,11 +1,11 @@
 /* ===================================================
-   PÁGINA OFICIAL DE VERIFICACIÓN DE CREDENCIALES
+   PÁGINA OFICIAL DE VERIFICACIÓN DE CREDENCIALES - TEMA CLARO
    =================================================== */
 
 .verify-page-root {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #0f172a 0%, #020617 100%);
-  color: #f8fafc;
+  background: #f8fafc;
+  color: #0f172a;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
   flex-direction: column;
@@ -20,10 +20,9 @@
 }
 
 .verify-card {
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.6), 0 0 30px rgba(14, 165, 233, 0.15);
-  backdrop-filter: blur(16px);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.12);
   border-radius: 24px;
   overflow: hidden;
   position: relative;
@@ -42,7 +41,7 @@
   gap: 8px;
   background: rgba(16, 185, 129, 0.25);
   border: 1px solid #10b981;
-  color: #6ee7b7;
+  color: #ecfdf5;
   padding: 6px 16px;
   border-radius: 999px;
   font-size: 0.85rem;
@@ -55,7 +54,7 @@
 .verify-status-chip.warning {
   background: rgba(245, 158, 11, 0.25);
   border-color: #f59e0b;
-  color: #fcd34d;
+  color: #fef3c7;
 }
 
 .verify-header-title {
@@ -68,7 +67,7 @@
 .verify-header-sub {
   margin: 0;
   font-size: 0.88rem;
-  color: #bae6fd;
+  color: #e0f2fe;
 }
 
 .verify-body {
@@ -88,9 +87,9 @@
   height: 185px;
   border-radius: 16px;
   overflow: hidden;
-  border: 3px solid #38bdf8;
-  box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
-  background: #020617;
+  border: 3px solid #0284c7;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.2);
+  background: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,12 +114,12 @@
   margin: 0 0 6px;
   font-size: 1.35rem;
   font-weight: 800;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .verify-subject-institution {
   font-size: 0.95rem;
-  color: #38bdf8;
+  color: #0284c7;
   font-weight: 600;
 }
 
@@ -128,10 +127,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
-  background: rgba(2, 6, 23, 0.6);
+  background: #f8fafc;
   padding: 18px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid #e2e8f0;
   margin-bottom: 24px;
 }
 
@@ -151,20 +150,20 @@
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #64748b;
   letter-spacing: 0.04em;
 }
 
 .verify-data-val {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #0f172a;
 }
 
 .verify-data-val.mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: 0.05em;
-  color: #38bdf8;
+  color: #0369a1;
 }
 
 .verify-security-stamp {
@@ -172,8 +171,8 @@
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  background: rgba(14, 165, 233, 0.1);
-  border: 1px dashed rgba(56, 189, 248, 0.4);
+  background: #f0f9ff;
+  border: 1px dashed #7dd3fc;
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -186,11 +185,11 @@
 .stamp-text {
   font-size: 0.78rem;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: #334155;
 }
 
 .stamp-text strong {
-  color: #38bdf8;
+  color: #0369a1;
 }
 
 .verify-actions {
@@ -217,23 +216,23 @@
 .btn-verify-action.primary {
   background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
 }
 
 .btn-verify-action.primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.6);
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.38);
 }
 
 .btn-verify-action.secondary {
-  background: rgba(255, 255, 255, 0.06);
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
 }
 
 .btn-verify-action.secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .verify-loading-state,
@@ -245,11 +244,11 @@
 .verify-empty-state h3 {
   margin: 16px 0 8px;
   font-size: 1.3rem;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .verify-empty-state p {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.9rem;
   margin-bottom: 24px;
 }

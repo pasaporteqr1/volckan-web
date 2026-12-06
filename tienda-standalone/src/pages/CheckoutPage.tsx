@@ -199,7 +199,7 @@ export default function CheckoutPage() {
         ].filter(Boolean);
 
         const message = encodeURIComponent(lines.join('\n'));
-        const targetPhone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50252493030';
+        const targetPhone = mercadoConfig.whatsappPhone || CONTACT.whatsappPhone || '50246741239';
         const waUrl = `https://wa.me/${targetPhone}?text=${message}`;
 
         try {
@@ -366,7 +366,7 @@ export default function CheckoutPage() {
                         id="chk-phone"
                         type="tel"
                         required
-                        placeholder="Ej. 5249-3030"
+                        placeholder="Ej. 4674-1239"
                         value={customer.phone}
                         onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                         disabled={submitting}
