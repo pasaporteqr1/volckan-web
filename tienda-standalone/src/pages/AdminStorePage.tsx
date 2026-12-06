@@ -4,10 +4,12 @@ import {
   DEFAULT_MERCADO_PRODUCTS, 
   DEFAULT_BOOK_COLLECTIONS, 
   DEFAULT_MERCADO_DEPARTMENTS,
+  getCategorySubcategories,
   type MercadoProduct,
   type BookCollection,
   type CollectionIncludedBook,
-  type MercadoCategory
+  type MercadoCategory,
+  type MercadoSubcategory
 } from '../data/mercadoData';
 import { useStoreConfig, type StoreAnnouncementConfig } from '../context/StoreConfigContext';
 import { uploadImageToStorage, shrinkBase64Image } from '../utils/imageUpload';
@@ -335,8 +337,14 @@ export default function AdminStorePage() {
     showPromoStrip: true
   };
 
-  // Estados de interfaz de productos
+  // Estados de interfaz de productos y barra lateral editable
   const [selectedCategory, setSelectedCategory] = useState<string>('todos');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('');
+  const [expandedSidebarCats, setExpandedSidebarCats] = useState<Record<string, boolean>>({});
+  const [addingSubcatForDeptId, setAddingSubcatForDeptId] = useState<string | null>(null);
+  const [newSubcatLabel, setNewSubcatLabel] = useState<string>('');
+  const [newSubcatIcon, setNewSubcatIcon] = useState<string>('🏷️');
+  const [newSubcatRoute, setNewSubcatRoute] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [editingProduct, setEditingProduct] = useState<MercadoProduct | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -578,6 +586,59 @@ export default function AdminStorePage() {
     }
   };
 
+  // Agregar subcategoría directamente desde la barra lateral del Modo Editor
+  const handleAddSubcategory = async (deptId: string) => {
+    const label = newSubcatLabel.trim();
+    if (!label) {
+      showToast('⚠️ Escribe un nombre para la subcategoría');
+      return;
+    }
+    soundEffects.playClick();
+    const slug = label
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `sub-${Date.now()}`;
+
+    const newSub: MercadoSubcategory = {
+      id: `${slug}-${Date.now().toString().slice(-4)}`,
+      label,
+      icon: newSubcatIcon.trim() || '🏷️',
+      ...(newSubcatRoute.trim() ? { route: newSubcatRoute.trim() } : {})
+    };
+
+    const nextDepts = departments.map(d => {
+      if (d.id !== deptId) return d;
+      const existingSubs = getCategorySubcategories(d);
+      return { ...d, subcategories: [...existingSubs, newSub] };
+    });
+
+    await commitDepartments(nextDepts);
+    setExpandedSidebarCats(prev => ({ ...prev, [deptId]: true }));
+    setNewSubcatLabel('');
+    setNewSubcatIcon('🏷️');
+    setNewSubcatRoute('');
+    setAddingSubcatForDeptId(null);
+    soundEffects.playSuccessFanfare();
+    showToast(`✓ Subcategoría "${label}" agregada`);
+  };
+
+  // Quitar subcategoría directamente desde la barra lateral del Modo Editor
+  const handleRemoveSubcategory = async (deptId: string, subId: string, subLabel: string) => {
+    soundEffects.playClick();
+    const nextDepts = departments.map(d => {
+      if (d.id !== deptId) return d;
+      const existingSubs = getCategorySubcategories(d);
+      return { ...d, subcategories: existingSubs.filter(s => s.id !== subId) };
+    });
+    await commitDepartments(nextDepts);
+    if (selectedSubcategory === subId) {
+      setSelectedSubcategory('');
+    }
+    showToast(`✓ Subcategoría "${subLabel}" eliminada`);
+  };
+
   // Actualizar mercadoConfig
   const updateMercadoConfig = (field: string, value: unknown) => {
     setLocalConfig(prev => {
@@ -597,6 +658,9 @@ export default function AdminStorePage() {
     let list = products;
     if (selectedCategory !== 'todos') {
       list = list.filter(p => p.category === selectedCategory);
+      if (selectedSubcategory) {
+        list = list.filter(p => p.subcategory === selectedSubcategory);
+      }
     }
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase().trim();
@@ -609,7 +673,7 @@ export default function AdminStorePage() {
       );
     }
     return list;
-  }, [products, selectedCategory, searchTerm]);
+  }, [products, selectedCategory, selectedSubcategory, searchTerm]);
 
   // Abrir modal de nuevo producto
   const handleOpenNew = () => {
@@ -1460,79 +1524,256 @@ export default function AdminStorePage() {
           )}
         </div>
       ) : (
-        <>
-          {/* 3. Filtros por Categoría y Buscador */}
-          <div className="admin-mercado-filter-strip">
-            <div className="admin-mercado-search-bar">
-              <span style={{ fontSize: '1.1rem' }}>🔍</span>
-              <input
-                type="text"
-                placeholder="Buscar por título, categoría, grado o palabra clave en el inventario..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              {searchTerm && (
-                <button 
-                  type="button" 
-                  onClick={() => setSearchTerm('')}
-                  style={{ background: 'rgba(255,255,255,0.12)', border: 'none', color: '#ffffff', borderRadius: '50%', width: '22px', height: '22px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '0.75rem' }}
-                  title="Borrar búsqueda"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            <div className="admin-mercado-categories-scroll">
+        <div className="admin-editor-store-layout">
+          {/* BARRA LATERAL EDITABLE (Imita la barra lateral de la tienda) */}
+          <aside className="admin-editor-sidebar" aria-label="Menú editable de departamentos y subcategorías">
+            <div className="admin-editor-sidebar-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '0.9rem', color: '#0f172a' }}>
+                <span>📂</span>
+                <span>Departamentos</span>
+              </div>
               <button
                 type="button"
-                className={`admin-cat-pill-btn ${selectedCategory === 'todos' ? 'active' : ''}`}
+                className="admin-sidebar-add-cat-btn"
+                onClick={handleOpenNewDepartment}
+                title="Agregar nueva categoría"
+              >
+                ＋ Categoría
+              </button>
+            </div>
+
+            <div className="admin-editor-sidebar-list">
+              {/* Todo el Catálogo */}
+              <button
+                type="button"
+                className={`admin-sidebar-cat-btn ${selectedCategory === 'todos' ? 'active' : ''}`}
                 onClick={() => {
                   soundEffects.playClick();
                   setSelectedCategory('todos');
+                  setSelectedSubcategory('');
                 }}
               >
-                <span>⚡</span>
-                <span>Todo el Catálogo</span>
-                <span className="admin-cat-pill-count">{categoryCounts['todos'] || 0}</span>
+                <div className="admin-sidebar-cat-left">
+                  <span>⚡</span>
+                  <span>Todo el Catálogo</span>
+                </div>
+                <span className="admin-sidebar-cat-count">{categoryCounts['todos'] || 0}</span>
               </button>
-              {departments.map(cat => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`admin-cat-pill-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-                  onClick={() => {
-                    soundEffects.playClick();
-                    setSelectedCategory(cat.id);
-                  }}
-                >
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
-                  <span className="admin-cat-pill-count">{categoryCounts[cat.id] || 0}</span>
-                </button>
-              ))}
 
-              {/* Acceso directo al panel emergente de categorías */}
-              <button
-                type="button"
-                className="admin-cat-pill-btn"
-                onClick={() => {
-                  soundEffects.playClick();
-                  setDrawerActiveTab('categorias');
-                  setIsSettingsDrawerOpen(true);
-                }}
-                style={{
-                  border: '1px dashed rgba(56, 189, 248, 0.45)',
-                  color: '#38bdf8',
-                  background: 'rgba(56, 189, 248, 0.1)'
-                }}
-                title="Gestionar y organizar categorías en el panel lateral emergente"
-              >
-                <span>⚙️</span>
-                <span>Gestionar Categorías</span>
-              </button>
+              {departments.map(dept => {
+                const isSelected = selectedCategory === dept.id;
+                const count = categoryCounts[dept.id] || 0;
+                const subcats = getCategorySubcategories(dept);
+                const isExpanded = Boolean(expandedSidebarCats[dept.id]) || addingSubcatForDeptId === dept.id;
+
+                return (
+                  <div key={dept.id} className="admin-sidebar-cat-group">
+                    <div className={`admin-sidebar-cat-row ${isSelected && !selectedSubcategory ? 'active' : ''}`}>
+                      <button
+                        type="button"
+                        className="admin-sidebar-cat-main-btn"
+                        onClick={() => {
+                          soundEffects.playClick();
+                          setSelectedCategory(dept.id);
+                          setSelectedSubcategory('');
+                          setExpandedSidebarCats(prev => ({ ...prev, [dept.id]: !prev[dept.id] }));
+                        }}
+                        title="Filtrar y desplegar subcategorías"
+                      >
+                        <span className="admin-sidebar-cat-emoji">{dept.icon}</span>
+                        <span className="admin-sidebar-cat-label">{dept.label}</span>
+                        <span className="admin-sidebar-cat-count">{count}</span>
+                        <span
+                          className="admin-sidebar-chevron"
+                          style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                        >
+                          ▾
+                        </span>
+                      </button>
+
+                      <div className="admin-sidebar-row-actions">
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn add"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            soundEffects.playClick();
+                            setExpandedSidebarCats(prev => ({ ...prev, [dept.id]: true }));
+                            setAddingSubcatForDeptId(prev => prev === dept.id ? null : dept.id);
+                            setNewSubcatLabel('');
+                            setNewSubcatIcon('🏷️');
+                            setNewSubcatRoute('');
+                          }}
+                          title={`Agregar subcategoría dentro de ${dept.label}`}
+                        >
+                          ＋
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn edit"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenEditDepartment(dept);
+                          }}
+                          title={`Editar ${dept.label}`}
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn delete"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePromptDeleteDepartment(dept);
+                          }}
+                          title={`Eliminar ${dept.label}`}
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="admin-sidebar-subcats-wrap">
+                        {subcats.length === 0 && addingSubcatForDeptId !== dept.id && (
+                          <div style={{ fontSize: '0.74rem', color: '#94a3b8', padding: '4px 6px' }}>
+                            Sin subcategorías. Usa ＋ para agregar.
+                          </div>
+                        )}
+
+                        {subcats.map(sub => {
+                          const isSubSelected = isSelected && selectedSubcategory === sub.id;
+                          return (
+                            <div
+                              key={sub.id}
+                              className={`admin-sidebar-subcat-item ${isSubSelected ? 'active' : ''}`}
+                            >
+                              <button
+                                type="button"
+                                className="admin-sidebar-subcat-btn"
+                                onClick={() => {
+                                  soundEffects.playClick();
+                                  if (sub.route) {
+                                    navigate(sub.route);
+                                  } else {
+                                    setSelectedCategory(dept.id);
+                                    setSelectedSubcategory(prev => prev === sub.id ? '' : sub.id);
+                                  }
+                                }}
+                                title={sub.route ? `Abrir servicio (${sub.route})` : `Filtrar subcategoría ${sub.label}`}
+                              >
+                                <span>{sub.icon || '•'}</span>
+                                <span className="admin-sidebar-subcat-label">{sub.label}</span>
+                                {sub.route && <span style={{ fontSize: '0.68rem', color: '#0284c7' }}>↗</span>}
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-sidebar-subcat-del"
+                                onClick={() => handleRemoveSubcategory(dept.id, sub.id, sub.label)}
+                                title={`Quitar subcategoría ${sub.label}`}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          );
+                        })}
+
+                        {addingSubcatForDeptId === dept.id && (
+                          <div className="admin-sidebar-subcat-form">
+                            <div style={{ display: 'flex', gap: '6px' }}>
+                              <input
+                                type="text"
+                                value={newSubcatIcon}
+                                onChange={(e) => setNewSubcatIcon(e.target.value)}
+                                placeholder="🏷️"
+                                style={{ width: '42px', textAlign: 'center', padding: '5px', fontSize: '0.85rem', borderRadius: '6px' }}
+                                title="Emoji"
+                              />
+                              <input
+                                type="text"
+                                value={newSubcatLabel}
+                                onChange={(e) => setNewSubcatLabel(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddSubcategory(dept.id);
+                                  }
+                                }}
+                                placeholder="Nombre subcategoría..."
+                                style={{ flex: 1, minWidth: 0, padding: '5px 8px', fontSize: '0.8rem', borderRadius: '6px' }}
+                                autoFocus
+                              />
+                            </div>
+                            <select
+                              value={newSubcatRoute}
+                              onChange={(e) => setNewSubcatRoute(e.target.value)}
+                              style={{ width: '100%', padding: '5px 6px', fontSize: '0.75rem', borderRadius: '6px' }}
+                            >
+                              <option value="">Tipo: Filtro de productos</option>
+                              <option value="/carnet">Servicio: Diseñador de Carnets (/carnet)</option>
+                              <option value="/tarjetas">Servicio: Tarjetas de Presentación (/tarjetas)</option>
+                            </select>
+                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                              <button
+                                type="button"
+                                onClick={() => setAddingSubcatForDeptId(null)}
+                                style={{ padding: '4px 8px', fontSize: '0.74rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', cursor: 'pointer' }}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleAddSubcategory(dept.id)}
+                                style={{ padding: '4px 10px', fontSize: '0.74rem', borderRadius: '6px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                Agregar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          </aside>
+
+          {/* COLUMNA DERECHA: Buscador y Grilla Editable de Productos */}
+          <div className="admin-editor-catalog-col">
+            <div className="admin-mercado-filter-strip" style={{ marginBottom: '16px' }}>
+              <div className="admin-mercado-search-bar">
+                <span style={{ fontSize: '1.1rem' }}>🔍</span>
+                <input
+                  type="text"
+                  placeholder="Buscar software, hardware, carnets, tarjetas o servicios en el inventario..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                {searchTerm && (
+                  <button 
+                    type="button" 
+                    onClick={() => setSearchTerm('')}
+                    style={{ background: '#e2e8f0', border: 'none', color: '#0f172a', borderRadius: '50%', width: '22px', height: '22px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '0.75rem' }}
+                    title="Borrar búsqueda"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+              {selectedSubcategory && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', fontSize: '0.8rem', color: '#475569' }}>
+                  <span>Subcategoría activa: <strong>{selectedSubcategory}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubcategory('')}
+                    style={{ border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', borderRadius: '6px', padding: '2px 8px', fontSize: '0.74rem', cursor: 'pointer' }}
+                  >
+                    Quitar filtro ✕
+                  </button>
+                </div>
+              )}
+            </div>
 
       {/* Estado de carga de subida */}
       {uploadStatus && (
@@ -1710,13 +1951,14 @@ export default function AdminStorePage() {
           <button 
             className="btn-mercado-primary" 
             style={{ marginTop: '12px' }}
-            onClick={() => { setSelectedCategory('todos'); setSearchTerm(''); }}
+            onClick={() => { setSelectedCategory('todos'); setSelectedSubcategory(''); setSearchTerm(''); }}
           >
             Limpiar Filtros
           </button>
         </div>
       ) : null}
-        </>
+          </div>
+        </div>
       )}
 
       {/* ==============================================================
@@ -1773,7 +2015,8 @@ export default function AdminStorePage() {
                         setEditingProduct({
                           ...editingProduct,
                           category: catId,
-                          categoryLabel: catObj ? catObj.label : 'General'
+                          categoryLabel: catObj ? catObj.label : 'General',
+                          subcategory: undefined
                         });
                       }}
                     >
@@ -1784,6 +2027,28 @@ export default function AdminStorePage() {
                       ))}
                     </select>
                   </div>
+
+                  {(() => {
+                    const selectedDept = departments.find(d => d.id === editingProduct.category);
+                    const subcats = getCategorySubcategories(selectedDept).filter(s => !s.route);
+                    if (subcats.length === 0) return null;
+                    return (
+                      <div className="mercado-input-group">
+                        <label>Subcategoría (Opcional)</label>
+                        <select
+                          value={editingProduct.subcategory || ''}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, subcategory: e.target.value || undefined })}
+                        >
+                          <option value="">Ninguna (General)</option>
+                          {subcats.map(s => (
+                            <option key={s.id} value={s.id}>
+                              {s.icon || '🏷️'} {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })()}
 
                   <div className="mercado-input-group">
                     <label>Tipo de Solución</label>

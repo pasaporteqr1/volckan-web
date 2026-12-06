@@ -3,6 +3,7 @@ export interface MercadoProduct {
   title: string;
   category: string;
   categoryLabel: string;
+  subcategory?: string;
   price: number;
   originalPrice?: number;
   currency: string;
@@ -69,18 +70,55 @@ export interface BookCollection {
   onlySoldAsPack?: boolean;
 }
 
+export interface MercadoSubcategory {
+  id: string;
+  label: string;
+  icon?: string;
+  route?: string;
+}
+
 export interface MercadoCategory {
   id: string;
   label: string;
   icon: string;
   description?: string;
   order?: number;
+  subcategories?: MercadoSubcategory[];
 }
+
+export const DEFAULT_IMPRESIONES_SUBCATEGORIES: MercadoSubcategory[] = [
+  { id: 'servicio-carnets', label: 'Servicio de Carnets', icon: '🆔', route: '/carnet' },
+  { id: 'tarjetas-presentacion', label: 'Tarjetas de Presentación', icon: '🪪', route: '/tarjetas' }
+];
+
+export const isImpresionesCategory = (cat?: { id?: string; label?: string } | null): boolean => {
+  if (!cat) return false;
+  if (cat.id === 'insumos') return true;
+  const norm = (cat.label || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return norm.includes('impresion') || norm.includes('credencial');
+};
+
+export const getCategorySubcategories = (cat?: MercadoCategory | null): MercadoSubcategory[] => {
+  if (!cat) return [];
+  if (Array.isArray(cat.subcategories)) return cat.subcategories;
+  if (isImpresionesCategory(cat)) return DEFAULT_IMPRESIONES_SUBCATEGORIES;
+  return [];
+};
 
 export const DEFAULT_MERCADO_DEPARTMENTS: MercadoCategory[] = [
   { id: 'software', label: 'Software & SaaS', icon: '💻', description: 'Plataformas en la nube, licencias y módulos digitales', order: 1 },
   { id: 'hardware', label: 'Hardware & Equipamiento', icon: '🖥️', description: 'Lectores QR, impresoras térmicas y terminales de punto de venta', order: 2 },
-  { id: 'insumos', label: 'Impresiones & Credenciales', icon: '🖨️', description: 'Servicio de carnets PVC/digitales, tarjetas de presentación, volantes y credenciales', order: 3 },
+  {
+    id: 'insumos',
+    label: 'Impresiones & Credenciales',
+    icon: '🖨️',
+    description: 'Servicio de carnets PVC/digitales, tarjetas de presentación, volantes y credenciales',
+    order: 3,
+    subcategories: DEFAULT_IMPRESIONES_SUBCATEGORIES
+  },
   { id: 'servicios', label: 'Servicios & Automatizaciones', icon: '⚙️', description: 'Automatización con IA, consultoría técnica y ciberseguridad', order: 4 }
 ];
 

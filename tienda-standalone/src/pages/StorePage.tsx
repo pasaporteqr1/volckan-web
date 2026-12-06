@@ -8,6 +8,8 @@ import {
   DEFAULT_BOOK_COLLECTIONS,
   DEFAULT_MERCADO_DEPARTMENTS,
   getCollectionBooks,
+  isImpresionesCategory,
+  getCategorySubcategories,
   type MercadoProduct,
   type BookCollection,
   type MercadoCategory
@@ -393,17 +395,11 @@ export default function StorePage() {
   };
 
   const [filterBadge, setFilterBadge] = useState<'all' | 'offers' | 'bestsellers'>('all');
-  const [isImpresionesOpen, setIsImpresionesOpen] = useState<boolean>(false);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('');
+  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
 
-  // Detecta la categoría de Impresiones y Credenciales (por ID o nombre real en Firestore) sin duplicarla
-  const isImpresionesCategory = (cat?: { id?: string; label?: string } | null): boolean => {
-    if (!cat) return false;
-    if (cat.id === 'insumos') return true;
-    const norm = (cat.label || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-    return norm.includes('impresion') || norm.includes('credencial');
+  const toggleCatExpanded = (catId: string) => {
+    setExpandedCats(prev => ({ ...prev, [catId]: !prev[catId] }));
   };
 
   // Departamentos y Categorías activas (exactamente las mismas que en Gestionar Categorías del Admin)
@@ -455,12 +451,15 @@ export default function StorePage() {
   const filteredProducts = useMemo(() => {
     let list = allProducts;
 
-    // Filtro por categoría
+    // Filtro por categoría y subcategoría
     if (selectedCategory !== 'todos') {
       if (isImpresionesCategory(currentCatObj)) {
         list = list.filter(p => p.category === selectedCategory || p.category === 'insumos' || p.category === 'tarjetas');
       } else {
         list = list.filter(p => p.category === selectedCategory);
+      }
+      if (selectedSubcategory) {
+        list = list.filter(p => p.subcategory === selectedSubcategory);
       }
     }
 
@@ -492,7 +491,7 @@ export default function StorePage() {
       // 'featured'
       return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
     });
-  }, [allProducts, selectedCategory, filterBadge, searchQuery, sortBy]);
+  }, [allProducts, selectedCategory, selectedSubcategory, currentCatObj, filterBadge, searchQuery, sortBy]);
 
   return (
     <div className="mercado-amazon-container animate-fade-in">
@@ -763,22 +762,25 @@ export default function StorePage() {
                   {categories.map(cat => {
                     const isSelected = selectedCategory === cat.id;
                     const count = categoryCounts[cat.id] || 0;
-                    const hasSubServices = isImpresionesCategory(cat);
+                    const subcats = cat.id === 'todos' ? [] : getCategorySubcategories(cat);
+                    const hasSubServices = subcats.length > 0;
+                    const isExpanded = Boolean(expandedCats[cat.id]);
 
                     return (
                       <div key={cat.id} className="sidebar-cat-group">
                         <div className="sidebar-cat-row">
                           <button
                             type="button"
-                            className={`sidebar-vertical-cat-item ${isSelected ? 'active' : ''}`}
+                            className={`sidebar-vertical-cat-item ${isSelected && !selectedSubcategory ? 'active' : ''}`}
                             onClick={() => {
                               soundEffects.playClick();
                               setSelectedCategory(cat.id);
+                              setSelectedSubcategory('');
                               if (hasSubServices) {
-                                setIsImpresionesOpen(prev => !prev);
+                                toggleCatExpanded(cat.id);
                               }
                             }}
-                            aria-expanded={hasSubServices ? isImpresionesOpen : undefined}
+                            aria-expanded={hasSubServices ? isExpanded : undefined}
                           >
                             <div className="sidebar-cat-left">
                               <span className="sidebar-cat-emoji">{cat.icon}</span>
@@ -793,7 +795,7 @@ export default function StorePage() {
                                     fontSize: '0.78rem',
                                     color: '#64748b',
                                     transition: 'transform 0.2s ease',
-                                    transform: isImpresionesOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                                    transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)'
                                   }}
                                 >
                                   ▾
@@ -803,37 +805,50 @@ export default function StorePage() {
                           </button>
                         </div>
 
-                        {hasSubServices && isImpresionesOpen && (
+                        {hasSubServices && isExpanded && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
-                            <button
-                              type="button"
-                              className="sidebar-vertical-cat-item"
-                              onClick={() => {
-                                soundEffects.playClick();
-                                navigate('/carnet');
-                              }}
-                              style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '7px 10px' }}
-                            >
-                              <div className="sidebar-cat-left">
-                                <span className="sidebar-cat-emoji">🆔</span>
-                                <span className="sidebar-cat-name" style={{ color: '#c2410c', fontWeight: 700, fontSize: '0.82rem' }}>Servicio de Carnets</span>
-                              </div>
-                            </button>
-
-                            <button
-                              type="button"
-                              className="sidebar-vertical-cat-item"
-                              onClick={() => {
-                                soundEffects.playClick();
-                                navigate('/tarjetas');
-                              }}
-                              style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '7px 10px' }}
-                            >
-                              <div className="sidebar-cat-left">
-                                <span className="sidebar-cat-emoji">🪪</span>
-                                <span className="sidebar-cat-name" style={{ color: '#047857', fontWeight: 700, fontSize: '0.82rem' }}>Tarjetas de Presentación</span>
-                              </div>
-                            </button>
+                            {subcats.map(sub => {
+                              const isSubActive = isSelected && selectedSubcategory === sub.id;
+                              const isCarnetRoute = sub.route === '/carnet';
+                              const isTarjetasRoute = sub.route === '/tarjetas';
+                              return (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  className={`sidebar-vertical-cat-item ${isSubActive ? 'active' : ''}`}
+                                  onClick={() => {
+                                    soundEffects.playClick();
+                                    if (sub.route) {
+                                      navigate(sub.route);
+                                    } else {
+                                      setSelectedCategory(cat.id);
+                                      setSelectedSubcategory(prev => prev === sub.id ? '' : sub.id);
+                                    }
+                                  }}
+                                  style={
+                                    isCarnetRoute
+                                      ? { background: '#fff7ed', border: '1px solid #fed7aa', padding: '7px 10px' }
+                                      : isTarjetasRoute
+                                      ? { background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '7px 10px' }
+                                      : { padding: '7px 10px' }
+                                  }
+                                >
+                                  <div className="sidebar-cat-left">
+                                    <span className="sidebar-cat-emoji">{sub.icon || '•'}</span>
+                                    <span
+                                      className="sidebar-cat-name"
+                                      style={{
+                                        color: isCarnetRoute ? '#c2410c' : isTarjetasRoute ? '#047857' : undefined,
+                                        fontWeight: 700,
+                                        fontSize: '0.82rem'
+                                      }}
+                                    >
+                                      {sub.label}
+                                    </span>
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -2065,24 +2080,27 @@ export default function StorePage() {
                 {categories.map(cat => {
                   const isSelected = selectedCategory === cat.id;
                   const count = categoryCounts[cat.id] || 0;
-                  const hasSubServices = isImpresionesCategory(cat);
+                  const subcats = cat.id === 'todos' ? [] : getCategorySubcategories(cat);
+                  const hasSubServices = subcats.length > 0;
+                  const isExpanded = Boolean(expandedCats[cat.id]);
 
                   return (
                     <div key={cat.id} className="mobile-drawer-group">
                       <div className="mobile-drawer-cat-row">
                         <button
                           type="button"
-                          className={`mobile-drawer-cat-btn ${isSelected ? 'active' : ''}`}
+                          className={`mobile-drawer-cat-btn ${isSelected && !selectedSubcategory ? 'active' : ''}`}
                           onClick={() => {
                             soundEffects.playClick();
                             setSelectedCategory(cat.id);
+                            setSelectedSubcategory('');
                             if (hasSubServices) {
-                              setIsImpresionesOpen(prev => !prev);
+                              toggleCatExpanded(cat.id);
                             } else {
                               setIsMobileDrawerOpen(false);
                             }
                           }}
-                          aria-expanded={hasSubServices ? isImpresionesOpen : undefined}
+                          aria-expanded={hasSubServices ? isExpanded : undefined}
                         >
                           <span className="mobile-cat-emoji">{cat.icon}</span>
                           <div className="mobile-cat-info">
@@ -2096,7 +2114,7 @@ export default function StorePage() {
                                 fontSize: '0.82rem',
                                 color: '#64748b',
                                 transition: 'transform 0.2s ease',
-                                transform: isImpresionesOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                                transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)'
                               }}
                             >
                               ▾
@@ -2105,45 +2123,50 @@ export default function StorePage() {
                         </button>
                       </div>
 
-                      {hasSubServices && isImpresionesOpen && (
+                      {hasSubServices && isExpanded && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginBottom: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
-                          <button
-                            type="button"
-                            className="mobile-drawer-cat-btn highlight-carnet"
-                            style={{
-                              background: '#fff7ed',
-                              border: '1px solid #fed7aa'
-                            }}
-                            onClick={() => {
-                              soundEffects.playClick();
-                              setIsMobileDrawerOpen(false);
-                              navigate('/carnet');
-                            }}
-                          >
-                            <span className="mobile-cat-emoji">🆔</span>
-                            <div className="mobile-cat-info">
-                              <span className="mobile-cat-name" style={{ color: '#c2410c', fontWeight: 700 }}>Servicio de Carnets</span>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            className="mobile-drawer-cat-btn"
-                            style={{
-                              background: '#ecfdf5',
-                              border: '1px solid #a7f3d0'
-                            }}
-                            onClick={() => {
-                              soundEffects.playClick();
-                              setIsMobileDrawerOpen(false);
-                              navigate('/tarjetas');
-                            }}
-                          >
-                            <span className="mobile-cat-emoji">🪪</span>
-                            <div className="mobile-cat-info">
-                              <span className="mobile-cat-name" style={{ color: '#047857', fontWeight: 700 }}>Tarjetas de Presentación</span>
-                            </div>
-                          </button>
+                          {subcats.map(sub => {
+                            const isSubActive = isSelected && selectedSubcategory === sub.id;
+                            const isCarnetRoute = sub.route === '/carnet';
+                            const isTarjetasRoute = sub.route === '/tarjetas';
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                className={`mobile-drawer-cat-btn ${isSubActive ? 'active' : ''}`}
+                                style={
+                                  isCarnetRoute
+                                    ? { background: '#fff7ed', border: '1px solid #fed7aa' }
+                                    : isTarjetasRoute
+                                    ? { background: '#ecfdf5', border: '1px solid #a7f3d0' }
+                                    : undefined
+                                }
+                                onClick={() => {
+                                  soundEffects.playClick();
+                                  setIsMobileDrawerOpen(false);
+                                  if (sub.route) {
+                                    navigate(sub.route);
+                                  } else {
+                                    setSelectedCategory(cat.id);
+                                    setSelectedSubcategory(sub.id);
+                                  }
+                                }}
+                              >
+                                <span className="mobile-cat-emoji">{sub.icon || '•'}</span>
+                                <div className="mobile-cat-info">
+                                  <span
+                                    className="mobile-cat-name"
+                                    style={{
+                                      color: isCarnetRoute ? '#c2410c' : isTarjetasRoute ? '#047857' : undefined,
+                                      fontWeight: 700
+                                    }}
+                                  >
+                                    {sub.label}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
