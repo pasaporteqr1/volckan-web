@@ -400,9 +400,26 @@ export default function StorePage() {
       ? [...storeCategories].sort((a, b) => (a.order || 0) - (b.order || 0))
       : DEFAULT_MERCADO_DEPARTMENTS;
 
+    const normalizedCategories = rawCategories
+      .filter(c => c.id !== 'tarjetas')
+      .map(c => (
+        c.id === 'insumos'
+          ? { ...c, label: 'Impresiones & Credenciales', icon: '🖨️' }
+          : c
+      ));
+
+    if (!normalizedCategories.some(c => c.id === 'insumos')) {
+      normalizedCategories.push({
+        id: 'insumos',
+        label: 'Impresiones & Credenciales',
+        icon: '🖨️',
+        description: 'Servicio de carnets, tarjetas de presentación y credenciales'
+      });
+    }
+
     return [
       { id: 'todos', label: 'Todo el Catálogo', icon: '⚡' },
-      ...rawCategories
+      ...normalizedCategories
     ];
   }, [storeCategories]);
 
@@ -410,7 +427,9 @@ export default function StorePage() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { todos: allProducts.length };
     categories.forEach(cat => {
-      if (cat.id !== 'todos') {
+      if (cat.id === 'insumos') {
+        counts[cat.id] = allProducts.filter(p => p.category === 'insumos' || p.category === 'tarjetas').length;
+      } else if (cat.id !== 'todos') {
         counts[cat.id] = allProducts.filter(p => p.category === cat.id).length;
       }
     });
@@ -440,7 +459,9 @@ export default function StorePage() {
     let list = allProducts;
 
     // Filtro por categoría
-    if (selectedCategory !== 'todos') {
+    if (selectedCategory === 'insumos') {
+      list = list.filter(p => p.category === 'insumos' || p.category === 'tarjetas');
+    } else if (selectedCategory !== 'todos') {
       list = list.filter(p => p.category === selectedCategory);
     }
 
@@ -522,7 +543,7 @@ export default function StorePage() {
               >
                 <option value="todos">Todos los Departamentos</option>
                 <option value="colecciones">📦 Suites & Paquetes</option>
-                <option value="insumos">🪪 Insumos & Credenciales</option>
+                <option value="insumos">🖨️ Impresiones &amp; Credenciales</option>
                 {categories.filter(c => c.id !== 'todos' && c.id !== 'insumos').map(c => (
                   <option key={c.id} value={c.id}>
                     {c.icon} {c.label}
@@ -741,38 +762,6 @@ export default function StorePage() {
                     <span className="sidebar-cat-number">{allCollections.length}</span>
                   </button>
 
-                  {/* Acceso Directo al Diseñador de Carnets */}
-                  <button
-                    type="button"
-                    className="sidebar-vertical-cat-item"
-                    onClick={() => {
-                      soundEffects.playClick();
-                      navigate('/carnet');
-                    }}
-                    style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}
-                  >
-                    <div className="sidebar-cat-left">
-                      <span className="sidebar-cat-emoji">🆔</span>
-                      <span className="sidebar-cat-name" style={{ color: '#c2410c', fontWeight: 800 }}>Servicio de Carnets</span>
-                    </div>
-                  </button>
-
-                  {/* Acceso Directo a Tarjetas de Presentación */}
-                  <button
-                    type="button"
-                    className="sidebar-vertical-cat-item"
-                    onClick={() => {
-                      soundEffects.playClick();
-                      navigate('/tarjetas');
-                    }}
-                    style={{ background: '#ecfdf5', border: '1px solid #a7f3d0' }}
-                  >
-                    <div className="sidebar-cat-left">
-                      <span className="sidebar-cat-emoji">🪪</span>
-                      <span className="sidebar-cat-name" style={{ color: '#047857', fontWeight: 800 }}>Tarjetas de Presentación</span>
-                    </div>
-                  </button>
-
                   {categories.map(cat => {
                     const isSelected = selectedCategory === cat.id;
                     const count = categoryCounts[cat.id] || 0;
@@ -795,6 +784,40 @@ export default function StorePage() {
                             <span className="sidebar-cat-number">{count}</span>
                           </button>
                         </div>
+
+                        {cat.id === 'insumos' && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
+                            <button
+                              type="button"
+                              className="sidebar-vertical-cat-item"
+                              onClick={() => {
+                                soundEffects.playClick();
+                                navigate('/carnet');
+                              }}
+                              style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '7px 10px' }}
+                            >
+                              <div className="sidebar-cat-left">
+                                <span className="sidebar-cat-emoji">🆔</span>
+                                <span className="sidebar-cat-name" style={{ color: '#c2410c', fontWeight: 700, fontSize: '0.82rem' }}>Servicio de Carnets</span>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="sidebar-vertical-cat-item"
+                              onClick={() => {
+                                soundEffects.playClick();
+                                navigate('/tarjetas');
+                              }}
+                              style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '7px 10px' }}
+                            >
+                              <div className="sidebar-cat-left">
+                                <span className="sidebar-cat-emoji">🪪</span>
+                                <span className="sidebar-cat-name" style={{ color: '#047857', fontWeight: 700, fontSize: '0.82rem' }}>Tarjetas de Presentación</span>
+                              </div>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -951,8 +974,8 @@ export default function StorePage() {
               </div>
             </div>
 
-            {/* Si está en Tarjetas de Presentación (o Todos), mostrar el banner interactivo de Tarjetas */}
-            {(selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
+            {/* Si está en Impresiones & Credenciales (o Todos), mostrar el banner interactivo de Tarjetas */}
+            {(selectedCategory === 'insumos' || selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
                 background: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%)',
                 border: '1.5px solid #a7f3d0',
@@ -2002,48 +2025,6 @@ export default function StorePage() {
             {/* Contenido Scrollable Vertical de Categorías */}
             <div className="mobile-drawer-body">
               <div className="mobile-drawer-cat-list">
-                {/* Servicio de Carnets acceso directo móvil */}
-                <button
-                  type="button"
-                  className="mobile-drawer-cat-btn highlight-carnet"
-                  style={{
-                    background: '#fff7ed',
-                    border: '1px solid #fed7aa',
-                    marginBottom: '8px'
-                  }}
-                  onClick={() => {
-                    soundEffects.playClick();
-                    setIsMobileDrawerOpen(false);
-                    navigate('/carnet');
-                  }}
-                >
-                  <span className="mobile-cat-emoji">🆔</span>
-                  <div className="mobile-cat-info">
-                    <span className="mobile-cat-name" style={{ color: '#c2410c', fontWeight: 700 }}>Servicio de Carnets</span>
-                  </div>
-                </button>
-
-                {/* Tarjetas de Presentación acceso directo móvil */}
-                <button
-                  type="button"
-                  className="mobile-drawer-cat-btn"
-                  style={{
-                    background: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
-                    marginBottom: '8px'
-                  }}
-                  onClick={() => {
-                    soundEffects.playClick();
-                    setIsMobileDrawerOpen(false);
-                    navigate('/tarjetas');
-                  }}
-                >
-                  <span className="mobile-cat-emoji">🪪</span>
-                  <div className="mobile-cat-info">
-                    <span className="mobile-cat-name" style={{ color: '#047857', fontWeight: 700 }}>Tarjetas de Presentación</span>
-                  </div>
-                </button>
-
                 {/* Colecciones / Suites */}
                 {allCollections.length > 0 && (
                   <button
@@ -2086,6 +2067,48 @@ export default function StorePage() {
                           <span className="mobile-cat-count">{count}</span>
                         </button>
                       </div>
+
+                      {cat.id === 'insumos' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px', marginBottom: '6px', marginLeft: '14px', paddingLeft: '10px', borderLeft: '2px solid #e2e8f0' }}>
+                          <button
+                            type="button"
+                            className="mobile-drawer-cat-btn highlight-carnet"
+                            style={{
+                              background: '#fff7ed',
+                              border: '1px solid #fed7aa'
+                            }}
+                            onClick={() => {
+                              soundEffects.playClick();
+                              setIsMobileDrawerOpen(false);
+                              navigate('/carnet');
+                            }}
+                          >
+                            <span className="mobile-cat-emoji">🆔</span>
+                            <div className="mobile-cat-info">
+                              <span className="mobile-cat-name" style={{ color: '#c2410c', fontWeight: 700 }}>Servicio de Carnets</span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="mobile-drawer-cat-btn"
+                            style={{
+                              background: '#ecfdf5',
+                              border: '1px solid #a7f3d0'
+                            }}
+                            onClick={() => {
+                              soundEffects.playClick();
+                              setIsMobileDrawerOpen(false);
+                              navigate('/tarjetas');
+                            }}
+                          >
+                            <span className="mobile-cat-emoji">🪪</span>
+                            <div className="mobile-cat-info">
+                              <span className="mobile-cat-name" style={{ color: '#047857', fontWeight: 700 }}>Tarjetas de Presentación</span>
+                            </div>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
