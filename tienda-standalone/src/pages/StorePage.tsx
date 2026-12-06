@@ -728,16 +728,15 @@ export default function StorePage() {
                       soundEffects.playClick();
                       navigate('/carnet');
                     }}
-                    style={{ background: 'rgba(249, 115, 22, 0.12)', border: '1px solid rgba(249, 115, 22, 0.35)' }}
+                    style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}
                   >
                     <div className="sidebar-cat-left">
                       <span className="sidebar-cat-emoji">🆔</span>
-                      <span className="sidebar-cat-name" style={{ color: '#fb923c', fontWeight: 800 }}>Servicio de Carnets</span>
+                      <span className="sidebar-cat-name" style={{ color: '#c2410c', fontWeight: 800 }}>Servicio de Carnets</span>
                     </div>
-                    <span className="sidebar-cat-number" style={{ background: '#f97316', color: '#ffffff', fontWeight: 800 }}>QR</span>
                   </button>
 
-                  {/* Acceso Directo a Tarjetas de Presentación Arch B */}
+                  {/* Acceso Directo a Tarjetas de Presentación */}
                   <button
                     type="button"
                     className="sidebar-vertical-cat-item"
@@ -745,13 +744,12 @@ export default function StorePage() {
                       soundEffects.playClick();
                       navigate('/tarjetas');
                     }}
-                    style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)' }}
+                    style={{ background: '#ecfdf5', border: '1px solid #a7f3d0' }}
                   >
                     <div className="sidebar-cat-left">
                       <span className="sidebar-cat-emoji">🪪</span>
-                      <span className="sidebar-cat-name" style={{ color: '#34d399', fontWeight: 800 }}>Tarjetas de Presentación</span>
+                      <span className="sidebar-cat-name" style={{ color: '#047857', fontWeight: 800 }}>Tarjetas de Presentación</span>
                     </div>
-                    <span className="sidebar-cat-number" style={{ background: '#059669', color: '#ffffff', fontWeight: 800 }}>ARCH B</span>
                   </button>
 
                   {categories.map(cat => {
@@ -1977,8 +1975,8 @@ export default function StorePage() {
                   type="button"
                   className="mobile-drawer-cat-btn highlight-carnet"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(230, 57, 70, 0.15), rgba(99, 102, 241, 0.15))',
-                    border: '1px solid rgba(230, 57, 70, 0.35)',
+                    background: '#fff7ed',
+                    border: '1px solid #fed7aa',
                     marginBottom: '8px'
                   }}
                   onClick={() => {
@@ -1989,18 +1987,17 @@ export default function StorePage() {
                 >
                   <span className="mobile-cat-emoji">🆔</span>
                   <div className="mobile-cat-info">
-                    <span className="mobile-cat-name" style={{ color: '#ff6b6b', fontWeight: 700 }}>Servicio de Carnets</span>
+                    <span className="mobile-cat-name" style={{ color: '#c2410c', fontWeight: 700 }}>Servicio de Carnets</span>
                   </div>
-                  <span className="mobile-cat-count" style={{ background: '#e63946', color: '#fff', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '4px' }}>QR</span>
                 </button>
 
-                {/* Tarjetas de Presentación Arch B acceso directo móvil */}
+                {/* Tarjetas de Presentación acceso directo móvil */}
                 <button
                   type="button"
                   className="mobile-drawer-cat-btn"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.15))',
-                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
                     marginBottom: '8px'
                   }}
                   onClick={() => {
@@ -2011,9 +2008,8 @@ export default function StorePage() {
                 >
                   <span className="mobile-cat-emoji">🪪</span>
                   <div className="mobile-cat-info">
-                    <span className="mobile-cat-name" style={{ color: '#34d399', fontWeight: 700 }}>Tarjetas de Presentación</span>
+                    <span className="mobile-cat-name" style={{ color: '#047857', fontWeight: 700 }}>Tarjetas de Presentación</span>
                   </div>
-                  <span className="mobile-cat-count" style={{ background: '#059669', color: '#fff', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '4px' }}>ARCH B</span>
                 </button>
 
                 {/* Colecciones / Suites */}

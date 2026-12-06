@@ -166,12 +166,12 @@ export default function BusinessCardsServicePage() {
             top: '84px',
             right: '20px',
             zIndex: 1300,
-            background: '#0f172a',
-            border: '1px solid rgba(249, 115, 22, 0.5)',
-            color: '#f8fafc',
+            background: '#ffffff',
+            border: '1px solid #fdba74',
+            color: '#0f172a',
             padding: '12px 18px',
             borderRadius: '12px',
-            boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
+            boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
             fontSize: '0.86rem',
             fontWeight: 600
           }}
@@ -441,11 +441,11 @@ export default function BusinessCardsServicePage() {
                 placeholder="Nombre de referencia o empresa (opcional para el archivo PDF)"
                 style={{
                   width: '100%',
-                  background: '#020617',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
                   borderRadius: '10px',
                   padding: '9px 12px',
-                  color: '#ffffff',
+                  color: '#0f172a',
                   fontSize: '0.84rem'
                 }}
               />
@@ -467,7 +467,7 @@ export default function BusinessCardsServicePage() {
               </div>
               <div className="cards-summary-row">
                 <span>Total a Producir:</span>
-                <strong style={{ color: '#34d399' }}>
+                <strong style={{ color: '#047857' }}>
                   {sheetsCount} {sheetsCount === 1 ? sheetWord.toLowerCase() : sheetWordPlural.toLowerCase()} · {totalPieces} {pieceWord}
                 </strong>
               </div>
