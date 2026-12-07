@@ -22,9 +22,11 @@ export interface MercadoProduct {
   featured?: boolean;
   inStock?: boolean;
   isActive?: boolean;
-  productType?: 'fisico' | 'digital' | 'servicio';
+  productType?: 'fisico' | 'digital' | 'servicio' | 'impresion' | 'educativo' | 'artesania' | 'alimento';
   sku?: string;
   warranty?: string;
+  netContent?: string;
+  occasionTags?: string[];
   collectionId?: string;
   collectionName?: string;
   author?: string;
@@ -108,8 +110,107 @@ export const getCategorySubcategories = (cat?: MercadoCategory | null): MercadoS
   return [];
 };
 
+export type ProductTypeKey = NonNullable<MercadoProduct['productType']>;
+
+export const PRODUCT_TYPE_META: Record<ProductTypeKey, {
+  optionLabel: string;
+  creatorRole: string;
+  creatorFieldLabel: string;
+  creatorPlaceholder: string;
+  targetLabel: string;
+  targetPlaceholder: string;
+  contentLabel: string;
+  contentPlaceholder: string;
+  formatFallback: string;
+}> = {
+  fisico: {
+    optionLabel: '🖥️ Hardware / Tecnología / Equipo',
+    creatorRole: 'Marca / Proveedor Oficial',
+    creatorFieldLabel: 'Marca / Fabricante',
+    creatorPlaceholder: 'Ej: Tecno Volckánica, Epson, Zebra...',
+    targetLabel: 'Sector / Dirigido a',
+    targetPlaceholder: 'Ej: Comercios, Empresas, Oficinas...',
+    contentLabel: 'Especificación / Modelo',
+    contentPlaceholder: 'Ej: Conexión USB + Bluetooth',
+    formatFallback: 'Equipo Físico con Garantía'
+  },
+  digital: {
+    optionLabel: '💻 Software SaaS / Licencia Digital',
+    creatorRole: 'Desarrollador Oficial',
+    creatorFieldLabel: 'Desarrollador / Plataforma',
+    creatorPlaceholder: 'Ej: Tecno Volckánica',
+    targetLabel: 'Ideal para',
+    targetPlaceholder: 'Ej: PyMEs, Colegios, Clínicas...',
+    contentLabel: 'Tipo de Licencia / Plan',
+    contentPlaceholder: 'Ej: Licencia anual · 5 usuarios',
+    formatFallback: 'Activación Digital en la Nube'
+  },
+  impresion: {
+    optionLabel: '🖨️ Impresión / Carnets / Tarjetas',
+    creatorRole: 'Estudio de Impresión',
+    creatorFieldLabel: 'Taller / Estudio',
+    creatorPlaceholder: 'Ej: Volckan Print Studio',
+    targetLabel: 'Uso recomendado',
+    targetPlaceholder: 'Ej: Empresas, Eventos, Colegios...',
+    contentLabel: 'Presentación / Cantidad',
+    contentPlaceholder: 'Ej: Pliego de 24 tarjetas · PVC Calibre 30',
+    formatFallback: 'Impresión Profesional de Alta Resolución'
+  },
+  servicio: {
+    optionLabel: '⚙️ Servicio / Automatización / Consultoría',
+    creatorRole: 'Equipo Especializado',
+    creatorFieldLabel: 'Responsable / Área',
+    creatorPlaceholder: 'Ej: Tecno Volckánica',
+    targetLabel: 'Dirigido a',
+    targetPlaceholder: 'Ej: Empresas, Emprendedores, Instituciones...',
+    contentLabel: 'Alcance / Modalidad',
+    contentPlaceholder: 'Ej: Implementación remota o presencial',
+    formatFallback: 'Servicio Profesional Personalizado'
+  },
+  educativo: {
+    optionLabel: '📚 Producto Educativo / Libro / Kit Didáctico',
+    creatorRole: 'Autor / Editorial',
+    creatorFieldLabel: 'Autor / Editorial',
+    creatorPlaceholder: 'Ej: Nombre del autor o editorial...',
+    targetLabel: 'Edad o Grado Sugerido',
+    targetPlaceholder: 'Ej: Primaria (6-10 años), Docentes, Padres...',
+    contentLabel: 'Formato / Contenido',
+    contentPlaceholder: 'Ej: 48 páginas a color · Tapa blanda / Kit didáctico',
+    formatFallback: 'Material Educativo Certificado'
+  },
+  artesania: {
+    optionLabel: '🧶 Artesanía / Hecho a Mano / Regalo',
+    creatorRole: 'Artesano / Taller de Origen',
+    creatorFieldLabel: 'Artesano / Taller / Comunidad',
+    creatorPlaceholder: 'Ej: Taller Artesanal de Quetzaltenango...',
+    targetLabel: 'Ocasión / Uso',
+    targetPlaceholder: 'Ej: Regalo cultural, Decoración, Uso personal...',
+    contentLabel: 'Material y Medidas',
+    contentPlaceholder: 'Ej: Algodón tejido a mano · 30 × 40 cm',
+    formatFallback: 'Pieza Artesanal Hecha a Mano'
+  },
+  alimento: {
+    optionLabel: '🍯 Alimento / Café / Miel / Gastronomía',
+    creatorRole: 'Productor Local',
+    creatorFieldLabel: 'Productor / Finca / Marca',
+    creatorPlaceholder: 'Ej: Finca local, Apicultores de Occidente...',
+    targetLabel: 'Conservación / Notas',
+    targetPlaceholder: 'Ej: 100% natural, conservar en lugar fresco...',
+    contentLabel: 'Contenido Neto / Porción',
+    contentPlaceholder: 'Ej: Frasco 350 g · Bolsa 400 g',
+    formatFallback: 'Producto Alimenticio Seleccionado'
+  }
+};
+
+export const OCCASION_FILTERS = [
+  { id: 'regalo', label: 'Para Regalar', icon: '🎁' },
+  { id: 'colegio', label: 'Para Colegios', icon: '🏫' },
+  { id: 'negocio', label: 'Para mi Negocio', icon: '🏪' },
+  { id: 'inmediata', label: 'Entrega Inmediata', icon: '🚀' }
+] as const;
+
 export const DEFAULT_MERCADO_DEPARTMENTS: MercadoCategory[] = [
-  { id: 'software', label: 'Software & SaaS', icon: '💻', description: 'Plataformas en la nube, licencias y módulos digitales', order: 1 },
+  { id: 'software', label: 'Software & Tecnología', icon: '💻', description: 'Plataformas en la nube, licencias y soluciones digitales', order: 1 },
   { id: 'hardware', label: 'Hardware & Equipamiento', icon: '🖥️', description: 'Lectores QR, impresoras térmicas y terminales de punto de venta', order: 2 },
   {
     id: 'insumos',
@@ -119,7 +220,10 @@ export const DEFAULT_MERCADO_DEPARTMENTS: MercadoCategory[] = [
     order: 3,
     subcategories: DEFAULT_IMPRESIONES_SUBCATEGORIES
   },
-  { id: 'servicios', label: 'Servicios & Automatizaciones', icon: '⚙️', description: 'Automatización con IA, consultoría técnica y ciberseguridad', order: 4 }
+  { id: 'educativo', label: 'Educación & Cultura', icon: '📚', description: 'Libros, materiales didácticos, juegos educativos y kits escolares', order: 4 },
+  { id: 'artesanias', label: 'Artesanías & Hecho a Mano', icon: '🧶', description: 'Piezas únicas, textiles, cerámica y regalos hechos por artesanos locales', order: 5 },
+  { id: 'alimentos', label: 'Alimentos & Sabores', icon: '🍯', description: 'Café, miel, productos artesanales, snacks y canastas locales', order: 6 },
+  { id: 'servicios', label: 'Servicios & Automatizaciones', icon: '⚙️', description: 'Automatización con IA, consultoría técnica y ciberseguridad', order: 7 }
 ];
 
 export const MERCADO_CATEGORIES = [

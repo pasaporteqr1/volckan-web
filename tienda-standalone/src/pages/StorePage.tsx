@@ -7,9 +7,12 @@ import {
   DEFAULT_MERCADO_PRODUCTS,
   DEFAULT_BOOK_COLLECTIONS,
   DEFAULT_MERCADO_DEPARTMENTS,
+  PRODUCT_TYPE_META,
+  OCCASION_FILTERS,
   getCollectionBooks,
   isImpresionesCategory,
   getCategorySubcategories,
+  type ProductTypeKey,
   type MercadoProduct,
   type BookCollection,
   type MercadoCategory
@@ -400,6 +403,7 @@ export default function StorePage() {
   };
 
   const [filterBadge, setFilterBadge] = useState<'all' | 'offers' | 'bestsellers'>('all');
+  const [selectedOccasion, setSelectedOccasion] = useState<string>('');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('');
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
 
@@ -475,6 +479,19 @@ export default function StorePage() {
       list = list.filter(p => p.badge?.includes('MÁS VENDIDO') || (p.soldCount && p.soldCount > 100));
     }
 
+    // Filtro por ocasión / necesidad
+    if (selectedOccasion) {
+      list = list.filter(p => {
+        if (p.occasionTags && p.occasionTags.includes(selectedOccasion)) return true;
+        const text = `${p.title} ${p.description} ${p.gradeOrAge} ${p.deliveryTime || ''} ${p.categoryLabel}`.toLowerCase();
+        if (selectedOccasion === 'regalo') return p.productType === 'artesania' || p.productType === 'alimento' || text.includes('regalo') || text.includes('artesanal');
+        if (selectedOccasion === 'colegio') return p.productType === 'educativo' || text.includes('colegio') || text.includes('escolar') || text.includes('educativ');
+        if (selectedOccasion === 'negocio') return p.productType === 'fisico' || p.productType === 'digital' || p.productType === 'impresion' || p.productType === 'servicio' || text.includes('empresa') || text.includes('negocio');
+        if (selectedOccasion === 'inmediata') return text.includes('inmediat') || text.includes('24') || text.includes('hoy');
+        return false;
+      });
+    }
+
     // Filtro por búsqueda
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -496,13 +513,13 @@ export default function StorePage() {
       // 'featured'
       return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
     });
-  }, [allProducts, selectedCategory, selectedSubcategory, currentCatObj, filterBadge, searchQuery, sortBy]);
+  }, [allProducts, selectedCategory, selectedSubcategory, selectedOccasion, currentCatObj, filterBadge, searchQuery, sortBy]);
 
   return (
     <div className="mercado-amazon-container animate-fade-in">
       {/* TopBar Limpio de la Tienda */}
       <StoreTopBar 
-        slogan="Ecosistema de Software, Licencias, QR y Carnetización Inteligente" 
+        slogan="Mercado Multiproducto · Tecnología, Impresión, Educación, Artesanía y Alimentos" 
       />
 
       {/* Cinta Informativa Superior Limpia y Minimalista */}
@@ -531,7 +548,7 @@ export default function StorePage() {
               <span className="logo-cart-icon">🛒</span>
               <span className="logo-text">volckan<small>.store</small></span>
             </h1>
-            <span className="mercado-tagline">Ecosistema Tecnológico & Soluciones QR</span>
+            <span className="mercado-tagline">Mercado Multiproducto · Todo en un solo lugar</span>
           </div>
 
           {/* Barra de Búsqueda Minimalista y Despejada */}
@@ -557,7 +574,7 @@ export default function StorePage() {
 
             <input 
               type="text" 
-              placeholder="Buscar software, hardware, carnets, tarjetas o servicios..."
+              placeholder="Buscar tecnología, carnets, libros, artesanías, alimentos..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="amazon-search-input"
@@ -1064,6 +1081,45 @@ export default function StorePage() {
               </div>
             </div>
 
+            {/* Filtros rápidos por ocasión / necesidad (Marketplace Multiproducto) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Explora por ocasión:
+              </span>
+              {OCCASION_FILTERS.map(occ => {
+                const isActive = selectedOccasion === occ.id;
+                return (
+                  <button
+                    key={occ.id}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playClick();
+                      setSelectedOccasion(prev => prev === occ.id ? '' : occ.id);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 12px',
+                      borderRadius: '999px',
+                      border: isActive ? '1.5px solid #f97316' : '1px solid #e2e8f0',
+                      background: isActive ? '#fff7ed' : '#ffffff',
+                      color: isActive ? '#c2410c' : '#334155',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <span>{occ.icon}</span>
+                    <span>{occ.label}</span>
+                    {isActive && <span>✕</span>}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Si está en Impresiones & Credenciales (o Todos), mostrar el banner interactivo de Tarjetas */}
             {(isImpresionesCategory(currentCatObj) || selectedCategory === 'tarjetas' || selectedCategory === 'todos') && (
               <div className="volckan-carnet-service-banner animate-fade-in" style={{
@@ -1540,6 +1596,31 @@ export default function StorePage() {
             {/* Footer con Resumen y Botón de WhatsApp Checkout */}
             {cartItems.length > 0 && (
               <div className="sidebar-footer">
+                {/* Barra de progreso para Envío Gratis (Dinámica Marketplace) */}
+                {(() => {
+                  const FREE_SHIPPING_GOAL = 250;
+                  const remaining = Math.max(0, FREE_SHIPPING_GOAL - totalCartPrice);
+                  const pct = Math.min(100, Math.round((totalCartPrice / FREE_SHIPPING_GOAL) * 100));
+                  return (
+                    <div style={{
+                      background: remaining === 0 ? '#ecfdf5' : '#f8fafc',
+                      border: remaining === 0 ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      padding: '9px 12px',
+                      marginBottom: '12px'
+                    }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: remaining === 0 ? '#047857' : '#334155', marginBottom: '6px' }}>
+                        {remaining === 0
+                          ? '🎉 ¡Felicidades! Tu pedido califica para envío gratis'
+                          : `🚚 Te faltan Q ${remaining.toFixed(2)} para envío gratis`}
+                      </div>
+                      <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: remaining === 0 ? '#10b981' : '#f97316', transition: 'width 0.3s ease' }} />
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="sidebar-price-breakdown">
                   <div className="breakdown-row subtotal">
                     <span>Subtotal ({totalCartCount} artículos):</span>
@@ -1691,7 +1772,14 @@ export default function StorePage() {
                 <h2 className="modal-full-title">{selectedProduct.title}</h2>
 
                 <div className="modal-kindle-byline">
-                  <span>de <strong>{selectedProduct.author || 'Tecno Volckánica'}</strong> (Desarrollador Oficial)</span>
+                  {(() => {
+                    const pMeta = PRODUCT_TYPE_META[(selectedProduct.productType || 'fisico') as ProductTypeKey] || PRODUCT_TYPE_META.fisico;
+                    return (
+                      <span>
+                        de <strong>{selectedProduct.author || 'Volckan Store'}</strong> ({pMeta.creatorRole})
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 <div className="modal-ratings-strip">
@@ -1939,11 +2027,23 @@ export default function StorePage() {
                   )}
                 </div>
 
-                {selectedProduct.gradeOrAge && (
-                  <div className="modal-grade-target" style={{ marginBottom: '14px' }}>
-                    <strong>🎯 Sector / Dirigido a:</strong> {selectedProduct.gradeOrAge}
-                  </div>
-                )}
+                {(selectedProduct.gradeOrAge || selectedProduct.netContent) && (() => {
+                  const pMeta = PRODUCT_TYPE_META[(selectedProduct.productType || 'fisico') as ProductTypeKey] || PRODUCT_TYPE_META.fisico;
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px' }}>
+                      {selectedProduct.gradeOrAge && (
+                        <div className="modal-grade-target">
+                          <strong>🎯 {pMeta.targetLabel}:</strong> {selectedProduct.gradeOrAge}
+                        </div>
+                      )}
+                      {selectedProduct.netContent && (
+                        <div className="modal-grade-target">
+                          <strong>📦 {pMeta.contentLabel}:</strong> {selectedProduct.netContent}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <p className="modal-description-paragraph">
                   {selectedProduct.longDescription}

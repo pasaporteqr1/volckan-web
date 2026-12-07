@@ -4,7 +4,10 @@ import {
   DEFAULT_MERCADO_PRODUCTS, 
   DEFAULT_BOOK_COLLECTIONS, 
   DEFAULT_MERCADO_DEPARTMENTS,
+  PRODUCT_TYPE_META,
+  OCCASION_FILTERS,
   getCategorySubcategories,
+  type ProductTypeKey,
   type MercadoProduct,
   type BookCollection,
   type CollectionIncludedBook,
@@ -37,18 +40,21 @@ const createEmptyDepartment = (currentLength: number): MercadoCategory => ({
 });
 
 const POPULAR_EMOJIS = [
-  '🪪', '💻', '🖨️', '🏷️', '⚙️', '🔑', '🛡️', '⚡', 
-  '📊', '🌐', '📡', '📱', '💳', '🏢', '🏫', '🔒', 
-  '🎯', '🚀', '⭐', '📦', '👔', '💡', '🏷️', '🛠️'
+  '🪪', '💻', '🖨️', '📚', '🧶', '🍯', '☕', '🎁',
+  '🌿', '🎨', '🍫', '🏷️', '⚙️', '🛡️', '⚡', '📱',
+  '💳', '🏢', '🏫', '🎯', '🚀', '⭐', '📦', '🛠️'
 ];
 
 const BADGE_PRESETS = [
   'MÁS VENDIDO',
-  'CALIDAD BANCARIA',
-  'SUITE POPULAR',
+  'HECHO A MANO',
+  'PRODUCTO LOCAL',
+  '100% ARTESANAL',
+  'EDICIÓN EDUCATIVA',
+  'NATURAL / FRESCO',
+  'ENVÍO HOY',
+  'OFERTA',
   'NUEVO LANZAMIENTO',
-  'OFERTA EMPRESARIAL',
-  'LICENCIA PERPETUA',
   'EDICIÓN LIMITADA'
 ];
 
@@ -56,31 +62,33 @@ const createEmptyProduct = (): MercadoProduct => ({
   id: `prod-${Date.now()}`,
   title: '',
   category: 'insumos',
-  categoryLabel: 'Insumos & Credenciales',
-  price: 950.00,
-  originalPrice: 1200.00,
+  categoryLabel: 'Impresiones & Credenciales',
+  price: 150.00,
+  originalPrice: undefined,
   currency: 'Q',
   rating: 5.0,
   reviewsCount: 1,
-  soldCount: 10,
-  deliveryTime: 'Entrega en 3 a 5 días hábiles',
+  soldCount: 0,
+  deliveryTime: 'Entrega en 24 a 48 hrs',
   badge: 'NUEVO LANZAMIENTO',
-  icon: '🪪',
-  gradeOrAge: 'Empresas, Colegios & Comercios',
-  author: 'Tecno Volckánica',
+  icon: '📦',
+  gradeOrAge: '',
+  author: '',
   pages: 0,
-  formatType: 'Credencial PVC / Dispositivo',
+  formatType: '',
+  netContent: '',
+  occasionTags: [],
+  productType: 'fisico',
   coverTheme: 'amber',
   description: '',
   longDescription: '',
   features: [
-    'Material de alta resistencia y grado bancario',
-    'Compatibilidad con el ecosistema Volckan'
+    'Calidad garantizada y respaldo Volckan'
   ],
   contents: [
-    '1 Kit completo con garantía y soporte'
+    '1 unidad / presentación estándar'
   ],
-  featured: true,
+  featured: false,
   inStock: true
 });
 
@@ -2051,26 +2059,55 @@ export default function AdminStorePage() {
                   })()}
 
                   <div className="mercado-input-group">
-                    <label>Tipo de Solución</label>
+                    <label>Tipo de Producto</label>
                     <select
                       value={editingProduct.productType || 'fisico'}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, productType: e.target.value as any })}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, productType: e.target.value as ProductTypeKey })}
                     >
-                      <option value="fisico">🖨️ Dispositivo / Hardware / PVC</option>
-                      <option value="digital">💻 Software SaaS / Licencia Cloud</option>
-                      <option value="servicio">⚙️ Servicio / Consultoría</option>
+                      {(Object.keys(PRODUCT_TYPE_META) as ProductTypeKey[]).map((typeKey) => (
+                        <option key={typeKey} value={typeKey}>
+                          {PRODUCT_TYPE_META[typeKey].optionLabel}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
-                  <div className="mercado-input-group">
-                    <label>Sector / Dirigido a</label>
-                    <input
-                      type="text"
-                      value={editingProduct.gradeOrAge}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, gradeOrAge: e.target.value })}
-                      placeholder="Ej: Empresas, Comercios, Colegios..."
-                    />
-                  </div>
+                  {(() => {
+                    const typeMeta = PRODUCT_TYPE_META[(editingProduct.productType || 'fisico') as ProductTypeKey] || PRODUCT_TYPE_META.fisico;
+                    return (
+                      <>
+                        <div className="mercado-input-group">
+                          <label>{typeMeta.targetLabel}</label>
+                          <input
+                            type="text"
+                            value={editingProduct.gradeOrAge}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, gradeOrAge: e.target.value })}
+                            placeholder={typeMeta.targetPlaceholder}
+                          />
+                        </div>
+
+                        <div className="mercado-input-group">
+                          <label>{typeMeta.creatorFieldLabel}</label>
+                          <input
+                            type="text"
+                            value={editingProduct.author || ''}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, author: e.target.value })}
+                            placeholder={typeMeta.creatorPlaceholder}
+                          />
+                        </div>
+
+                        <div className="mercado-input-group">
+                          <label>{typeMeta.contentLabel}</label>
+                          <input
+                            type="text"
+                            value={editingProduct.netContent || ''}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, netContent: e.target.value })}
+                            placeholder={typeMeta.contentPlaceholder}
+                          />
+                        </div>
+                      </>
+                    );
+                  })()}
 
                   <div className="mercado-input-group">
                     <label>Insignia / Badge Comercial</label>
@@ -2078,13 +2115,13 @@ export default function AdminStorePage() {
                       type="text"
                       value={editingProduct.badge || ''}
                       onChange={(e) => setEditingProduct({ ...editingProduct, badge: e.target.value })}
-                      placeholder="Ej: MÁS VENDIDO, OFERTA..."
+                      placeholder="Ej: HECHO A MANO, MÁS VENDIDO, OFERTA..."
                     />
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 650, width: '100%' }}>Insignias rápidas recomendadas:</span>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 700, width: '100%' }}>Insignias rápidas recomendadas:</span>
                   {BADGE_PRESETS.map(badge => (
                     <button
                       key={badge}
@@ -2095,6 +2132,41 @@ export default function AdminStorePage() {
                       {badge}
                     </button>
                   ))}
+                </div>
+
+                {/* Etiquetas de Ocasión para filtros rápidos del mercado */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 700, width: '100%' }}>
+                    Etiquetas de ocasión / filtro rápido en tienda (opcional):
+                  </span>
+                  {OCCASION_FILTERS.map(occ => {
+                    const currentTags = editingProduct.occasionTags || [];
+                    const isSelected = currentTags.includes(occ.id);
+                    return (
+                      <button
+                        key={occ.id}
+                        type="button"
+                        onClick={() => {
+                          const nextTags = isSelected
+                            ? currentTags.filter(t => t !== occ.id)
+                            : [...currentTags, occ.id];
+                          setEditingProduct({ ...editingProduct, occasionTags: nextTags });
+                        }}
+                        style={{
+                          padding: '5px 11px',
+                          borderRadius: '999px',
+                          border: isSelected ? '1.5px solid #f97316' : '1px solid #cbd5e1',
+                          background: isSelected ? '#fff7ed' : '#ffffff',
+                          color: isSelected ? '#c2410c' : '#334155',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {occ.icon} {occ.label} {isSelected ? '✓' : ''}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2162,7 +2234,7 @@ export default function AdminStorePage() {
                 )}
 
                 <div className="form-grid-3" style={{ marginTop: '14px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.88rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={editingProduct.inStock ?? true}
@@ -2171,7 +2243,7 @@ export default function AdminStorePage() {
                     <span>🟢 En Stock / Disponible</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.88rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={editingProduct.featured ?? false}
@@ -2180,7 +2252,7 @@ export default function AdminStorePage() {
                     <span>⭐ Destacar en Portada</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.88rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={editingProduct.onlySoldAsPack ?? false}
@@ -2189,7 +2261,7 @@ export default function AdminStorePage() {
                     <span>🔒 Exclusivo de Suite</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.88rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={editingProduct.isActive ?? true}
