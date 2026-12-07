@@ -5,9 +5,8 @@ import {
   DEFAULT_BOOK_COLLECTIONS, 
   DEFAULT_MERCADO_DEPARTMENTS,
   PRODUCT_TYPE_META,
-  OCCASION_FILTERS,
   getCategorySubcategories,
-  type ProductTypeKey,
+  inferProductTypeFromCategory,
   type MercadoProduct,
   type BookCollection,
   type CollectionIncludedBook,
@@ -19,6 +18,7 @@ import { uploadImageToStorage, shrinkBase64Image } from '../utils/imageUpload';
 import { soundEffects } from '../utils/soundEffects';
 import AdminCarnetServicesTab from '../components/carnet/AdminCarnetServicesTab';
 import AdminOrdersTab from '../components/mercado/AdminOrdersTab';
+import ProductEditorModal from '../components/mercado/ProductEditorModal';
 import { useAuth, isAuthorizedAdmin } from '../context/AuthContext';
 import AdminLoginModal from '../components/AdminLoginModal';
 import StoreTopBar from '../components/StoreTopBar';
@@ -353,6 +353,7 @@ export default function AdminStorePage() {
   const [newSubcatLabel, setNewSubcatLabel] = useState<string>('');
   const [newSubcatIcon, setNewSubcatIcon] = useState<string>('🏷️');
   const [newSubcatRoute, setNewSubcatRoute] = useState<string>('');
+  const [showAdvancedProductFields, setShowAdvancedProductFields] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [editingProduct, setEditingProduct] = useState<MercadoProduct | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -683,11 +684,42 @@ export default function AdminStorePage() {
     return list;
   }, [products, selectedCategory, selectedSubcategory, searchTerm]);
 
-  // Abrir modal de nuevo producto
+  // Abrir modal de nuevo producto (preselecciona la categoría activa y su tipo de producto)
   const handleOpenNew = () => {
     soundEffects.playClick();
-    setEditingProduct(createEmptyProduct());
+    const baseProd = createEmptyProduct();
+    const activeDept = selectedCategory !== 'todos'
+      ? departments.find(d => d.id === selectedCategory)
+      : departments[0];
+    if (activeDept) {
+      const inferredType = inferProductTypeFromCategory(activeDept) || 'fisico';
+      baseProd.category = activeDept.id;
+      baseProd.categoryLabel = activeDept.label;
+      baseProd.productType = inferredType;
+      baseProd.icon = PRODUCT_TYPE_META[inferredType].emoji;
+      if (selectedSubcategory) {
+        baseProd.subcategory = selectedSubcategory;
+      }
+    }
+    setShowAdvancedProductFields(false);
+    setEditingProduct(baseProd);
     setIsModalOpen(true);
+  };
+
+  // Toggle rápido de stock directo desde la tarjeta
+  const handleQuickToggleStock = (product: MercadoProduct) => {
+    soundEffects.playClick();
+    const nextInStock = !(product.inStock ?? true);
+    commitProducts(products.map(p => p.id === product.id ? { ...p, inStock: nextInStock } : p));
+    showToast(nextInStock ? `🟢 "${product.title}" marcado En Stock` : `🔴 "${product.title}" marcado Agotado`);
+  };
+
+  // Toggle rápido de visibilidad directo desde la tarjeta
+  const handleQuickToggleVisible = (product: MercadoProduct) => {
+    soundEffects.playClick();
+    const nextActive = !(product.isActive ?? true);
+    commitProducts(products.map(p => p.id === product.id ? { ...p, isActive: nextActive } : p));
+    showToast(nextActive ? `👁️ "${product.title}" visible en tienda` : `🙈 "${product.title}" oculto en tienda`);
   };
 
   // Abrir modal de edición
@@ -1865,6 +1897,32 @@ export default function AdminStorePage() {
                 })()}
 
                 <div className="admin-card-buttons-main">
+                  <button
+                    type="button"
+                    className="btn-card-icon"
+                    onClick={() => handleQuickToggleStock(product)}
+                    title={product.inStock === false ? 'Agotado — clic para activar stock' : 'En Stock — clic para marcar agotado'}
+                    style={{
+                      background: product.inStock === false ? '#fef2f2' : '#ecfdf5',
+                      border: product.inStock === false ? '1px solid #fecaca' : '1px solid #a7f3d0'
+                    }}
+                  >
+                    {product.inStock === false ? '🔴' : '🟢'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-card-icon"
+                    onClick={() => handleQuickToggleVisible(product)}
+                    title={product.isActive === false ? 'Oculto en tienda — clic para publicar' : 'Visible en tienda — clic para ocultar'}
+                    style={{
+                      background: product.isActive === false ? '#f1f5f9' : '#f0f9ff',
+                      border: product.isActive === false ? '1px solid #cbd5e1' : '1px solid #bae6fd'
+                    }}
+                  >
+                    {product.isActive === false ? '🙈' : '👁️'}
+                  </button>
+
                   <label className="btn-card-icon" title="Subir foto de portada" style={{ cursor: 'pointer' }}>
                     📷
                     <input 
@@ -1949,653 +2007,20 @@ export default function AdminStorePage() {
           MODAL DE EDICIÓN COMPLETA DEL PRODUCTO
           ============================================================== */}
       {isModalOpen && editingProduct && (
-        <div className="admin-modal-overlay animate-fade-in" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-mercado-modal animate-scale-up" onClick={(e) => e.stopPropagation()}>
-            {/* Header del Modal */}
-            <div className="admin-modal-header">
-              <h3>
-                <span>🛍️</span>
-                {editingProduct.id.startsWith('prod-') && !products.some(p => p.id === editingProduct.id) 
-                  ? 'Añadir Nuevo Producto al Mercado' 
-                  : `Editar: ${editingProduct.title || 'Producto'}`}
-              </h3>
-              <button 
-                type="button" 
-                className="admin-modal-close" 
-                onClick={() => setIsModalOpen(false)}
-                title="Cerrar modal"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Cuerpo del Modal con Secciones Organizadas */}
-            <div className="admin-modal-body-scroll">
-              {/* SECCIÓN 1: Identificación y Categoría */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>📌</span> 1. Información General del Producto
-                </h4>
-
-                <div className="mercado-input-group">
-                  <label>Título Comercial del Producto *</label>
-                  <input
-                    type="text"
-                    value={editingProduct.title}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, title: e.target.value })}
-                    placeholder="Ej: Lector Láser 2D de Códigos QR e Insumos POS"
-                    required
-                  />
-                </div>
-
-                <div className="form-grid-4">
-                  <div className="mercado-input-group">
-                    <label>Categoría / Departamento</label>
-                    <select
-                      value={editingProduct.category}
-                      onChange={(e) => {
-                        const catId = e.target.value;
-                        const catObj = departments.find(c => c.id === catId);
-                        setEditingProduct({
-                          ...editingProduct,
-                          category: catId,
-                          categoryLabel: catObj ? catObj.label : 'General',
-                          subcategory: undefined
-                        });
-                      }}
-                    >
-                      {departments.map(d => (
-                        <option key={d.id} value={d.id}>
-                          {d.icon} {d.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {(() => {
-                    const selectedDept = departments.find(d => d.id === editingProduct.category);
-                    const subcats = getCategorySubcategories(selectedDept).filter(s => !s.route);
-                    if (subcats.length === 0) return null;
-                    return (
-                      <div className="mercado-input-group">
-                        <label>Subcategoría (Opcional)</label>
-                        <select
-                          value={editingProduct.subcategory || ''}
-                          onChange={(e) => setEditingProduct({ ...editingProduct, subcategory: e.target.value || undefined })}
-                        >
-                          <option value="">Ninguna (General)</option>
-                          {subcats.map(s => (
-                            <option key={s.id} value={s.id}>
-                              {s.icon || '🏷️'} {s.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="mercado-input-group">
-                    <label>Tipo de Producto</label>
-                    <select
-                      value={editingProduct.productType || 'fisico'}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, productType: e.target.value as ProductTypeKey })}
-                    >
-                      {(Object.keys(PRODUCT_TYPE_META) as ProductTypeKey[]).map((typeKey) => (
-                        <option key={typeKey} value={typeKey}>
-                          {PRODUCT_TYPE_META[typeKey].optionLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {(() => {
-                    const typeMeta = PRODUCT_TYPE_META[(editingProduct.productType || 'fisico') as ProductTypeKey] || PRODUCT_TYPE_META.fisico;
-                    return (
-                      <>
-                        <div className="mercado-input-group">
-                          <label>{typeMeta.targetLabel}</label>
-                          <input
-                            type="text"
-                            value={editingProduct.gradeOrAge}
-                            onChange={(e) => setEditingProduct({ ...editingProduct, gradeOrAge: e.target.value })}
-                            placeholder={typeMeta.targetPlaceholder}
-                          />
-                        </div>
-
-                        <div className="mercado-input-group">
-                          <label>{typeMeta.creatorFieldLabel}</label>
-                          <input
-                            type="text"
-                            value={editingProduct.author || ''}
-                            onChange={(e) => setEditingProduct({ ...editingProduct, author: e.target.value })}
-                            placeholder={typeMeta.creatorPlaceholder}
-                          />
-                        </div>
-
-                        <div className="mercado-input-group">
-                          <label>{typeMeta.contentLabel}</label>
-                          <input
-                            type="text"
-                            value={editingProduct.netContent || ''}
-                            onChange={(e) => setEditingProduct({ ...editingProduct, netContent: e.target.value })}
-                            placeholder={typeMeta.contentPlaceholder}
-                          />
-                        </div>
-                      </>
-                    );
-                  })()}
-
-                  <div className="mercado-input-group">
-                    <label>Insignia / Badge Comercial</label>
-                    <input
-                      type="text"
-                      value={editingProduct.badge || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, badge: e.target.value })}
-                      placeholder="Ej: HECHO A MANO, MÁS VENDIDO, OFERTA..."
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 700, width: '100%' }}>Insignias rápidas recomendadas:</span>
-                  {BADGE_PRESETS.map(badge => (
-                    <button
-                      key={badge}
-                      type="button"
-                      className="badge-preset-btn"
-                      onClick={() => setEditingProduct({ ...editingProduct, badge })}
-                    >
-                      {badge}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Etiquetas de Ocasión para filtros rápidos del mercado */}
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 700, width: '100%' }}>
-                    Etiquetas de ocasión / filtro rápido en tienda (opcional):
-                  </span>
-                  {OCCASION_FILTERS.map(occ => {
-                    const currentTags = editingProduct.occasionTags || [];
-                    const isSelected = currentTags.includes(occ.id);
-                    return (
-                      <button
-                        key={occ.id}
-                        type="button"
-                        onClick={() => {
-                          const nextTags = isSelected
-                            ? currentTags.filter(t => t !== occ.id)
-                            : [...currentTags, occ.id];
-                          setEditingProduct({ ...editingProduct, occasionTags: nextTags });
-                        }}
-                        style={{
-                          padding: '5px 11px',
-                          borderRadius: '999px',
-                          border: isSelected ? '1.5px solid #f97316' : '1px solid #cbd5e1',
-                          background: isSelected ? '#fff7ed' : '#ffffff',
-                          color: isSelected ? '#c2410c' : '#334155',
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {occ.icon} {occ.label} {isSelected ? '✓' : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* SECCIÓN 2: Precios, Descuentos y Entrega */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>💰</span> 2. Precios, Descuentos y Tiempos de Entrega
-                </h4>
-
-                <div className="form-grid-3">
-                  <div className="mercado-input-group">
-                    <label>Precio de Venta (Q) *</label>
-                    <input
-                      type="number"
-                      step="0.50"
-                      min="0"
-                      value={editingProduct.price}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, price: parseFloat(e.target.value) || 0 })}
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Precio Regular Tachado (Q)</label>
-                    <input
-                      type="number"
-                      step="0.50"
-                      min="0"
-                      value={editingProduct.originalPrice || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: e.target.value ? parseFloat(e.target.value) : undefined })}
-                      placeholder="Opcional para mostrar rebaja"
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Tiempo de Entrega / Activación</label>
-                    <input
-                      type="text"
-                      value={editingProduct.deliveryTime || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, deliveryTime: e.target.value })}
-                      placeholder="Ej: Entrega 24-48 hrs o Activación Inmediata"
-                    />
-                  </div>
-                </div>
-
-                {/* Cálculo Dinámico de Descuento en Vivo */}
-                {editingProduct.originalPrice && editingProduct.originalPrice > editingProduct.price && (
-                  <div style={{
-                    background: '#ecfdf5',
-                    border: '1.5px solid #a7f3d0',
-                    color: '#047857',
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    marginTop: '10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}>
-                    <span>🎉</span>
-                    <span>
-                      Descuento calculado para el cliente: Ahorro de <strong>Q {(editingProduct.originalPrice - editingProduct.price).toFixed(2)}</strong> ({Math.round(((editingProduct.originalPrice - editingProduct.price) / editingProduct.originalPrice) * 100)}% de rebaja)
-                    </span>
-                  </div>
-                )}
-
-                <div className="form-grid-3" style={{ marginTop: '14px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <input
-                      type="checkbox"
-                      checked={editingProduct.inStock ?? true}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, inStock: e.target.checked })}
-                    />
-                    <span>🟢 En Stock / Disponible</span>
-                  </label>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <input
-                      type="checkbox"
-                      checked={editingProduct.featured ?? false}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, featured: e.target.checked })}
-                    />
-                    <span>⭐ Destacar en Portada</span>
-                  </label>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <input
-                      type="checkbox"
-                      checked={editingProduct.onlySoldAsPack ?? false}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, onlySoldAsPack: e.target.checked })}
-                    />
-                    <span>🔒 Exclusivo de Suite</span>
-                  </label>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#1e293b', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <input
-                      type="checkbox"
-                      checked={editingProduct.isActive ?? true}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, isActive: e.target.checked })}
-                    />
-                    <span>👁️ Visible en Tienda Pública</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* SECCIÓN 3: Aspecto Visual e Imagen de Portada */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>🎨</span> 3. Icono Emoji y Foto de Portada
-                </h4>
-
-                <div className="form-grid-2">
-                  <div className="mercado-input-group">
-                    <label>Icono Emoji Representativo</label>
-                    <input
-                      type="text"
-                      value={editingProduct.icon}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, icon: e.target.value })}
-                      style={{ fontSize: '1.4rem' }}
-                    />
-                    <div className="emoji-quick-picker">
-                      {POPULAR_EMOJIS.map(emoji => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          className="emoji-quick-btn"
-                          onClick={() => setEditingProduct({ ...editingProduct, icon: emoji })}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>URL de Foto de Portada (o subir archivo)</label>
-                    <input
-                      type="text"
-                      value={editingProduct.image || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, image: e.target.value })}
-                      placeholder="https://... o sube una imagen abajo"
-                    />
-
-                    <label className="image-upload-dropzone">
-                      {editingProduct.image ? (
-                        <img src={editingProduct.image} alt="Portada" className="dropzone-preview" />
-                      ) : (
-                        <span style={{ fontSize: '2rem' }}>📷</span>
-                      )}
-                      <div>
-                        <strong style={{ display: 'block', color: '#ffffff', fontSize: '0.84rem' }}>
-                          Subir foto desde la computadora
-                        </strong>
-                        <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
-                          Se comprime automáticamente a formato WebP liviano
-                        </span>
-                      </div>
-                      <input 
-                        ref={modalFileInputRef}
-                        type="file" 
-                        accept="image/*" 
-                        style={{ display: 'none' }}
-                        onChange={handleModalImageUpload}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECCIÓN 4: Social Proof y Reseñas */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>⭐</span> 4. Calificaciones y Métricas Sociales
-                </h4>
-
-                <div className="form-grid-3">
-                  <div className="mercado-input-group">
-                    <label>Puntuación de Estrellas (1.0 a 5.0)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="1.0"
-                      max="5.0"
-                      value={editingProduct.rating}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, rating: parseFloat(e.target.value) || 5.0 })}
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Número de Reseñas / Calificaciones</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={editingProduct.reviewsCount}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, reviewsCount: parseInt(e.target.value, 10) || 1 })}
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Unidades Vendidas Estimadas</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={editingProduct.soldCount || 0}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, soldCount: parseInt(e.target.value, 10) || 0 })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECCIÓN 5: Descripciones y Ficha Pedagógica */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>📝</span> 5. Descripciones y Especificaciones
-                </h4>
-
-                <div className="mercado-input-group">
-                  <label>Descripción Breve (Resumen para la Tarjeta de Catálogo y Carrito)</label>
-                  <textarea
-                    rows={2}
-                    value={editingProduct.description}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
-                    placeholder="Resumen directo de 1-2 líneas que destaca la solución técnica..."
-                  />
-                </div>
-
-                <div className="mercado-input-group">
-                  <label>Descripción Detallada (Ficha Técnica en Modal de Detalles)</label>
-                  <textarea
-                    rows={4}
-                    value={editingProduct.longDescription}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, longDescription: e.target.value })}
-                    placeholder="Explicación completa de características, compatibilidad y beneficios del producto..."
-                  />
-                </div>
-
-                {/* Lista Dinámica de Características */}
-                <div className="mercado-input-group">
-                  <label>Características Clave de la Solución</label>
-                  <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '4px 0 12px 0' }}>
-                    Ventajas tecnológicas, protocolos, estándares y especificaciones clave.
-                  </p>
-                  <div className="collection-features-editor">
-                    {(editingProduct.features || []).map((feat, fIdx) => {
-                      const colorStyles = [
-                        { bg: '#f0f9ff', color: '#0369a1', border: '#bae6fd' },
-                        { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
-                        { bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
-                        { bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff' },
-                        { bg: '#fff1f2', color: '#be123c', border: '#fecdd3' },
-                        { bg: '#f0fdfa', color: '#0f766e', border: '#99f6e4' }
-                      ];
-                      const activeColor = colorStyles[fIdx % colorStyles.length];
-
-                      return (
-                        <div key={fIdx} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                          <span 
-                            style={{ 
-                              width: '28px', 
-                              height: '28px', 
-                              borderRadius: '8px', 
-                              background: activeColor.bg, 
-                              border: `1px solid ${activeColor.border}`, 
-                              color: activeColor.color, 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              justifyContent: 'center', 
-                              fontWeight: 800, 
-                              fontSize: '0.8rem',
-                              flexShrink: 0
-                            }}
-                          >
-                            {fIdx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            value={feat}
-                            onChange={(e) => {
-                              const nextFeats = [...editingProduct.features];
-                              nextFeats[fIdx] = e.target.value;
-                              setEditingProduct({ ...editingProduct, features: nextFeats });
-                            }}
-                            placeholder="Ej: Compatibilidad con Facturación Electrónica FEL de SAT..."
-                            style={{ flex: 1, padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.86rem' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const nextFeats = editingProduct.features.filter((_, i) => i !== fIdx);
-                              setEditingProduct({ ...editingProduct, features: nextFeats });
-                            }}
-                            title="Quitar característica"
-                            style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '8px', width: '32px', height: '32px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      className="btn-add-item"
-                      onClick={() => {
-                        setEditingProduct({
-                          ...editingProduct,
-                          features: [...(editingProduct.features || []), '']
-                        });
-                      }}
-                    >
-                      ＋ Agregar Otra Característica
-                    </button>
-                  </div>
-                </div>
-
-                {/* Lista Dinámica de Contenidos del Paquete */}
-                <div className="mercado-input-group">
-                  <label>Contenido del Paquete / ¿Qué incluye?</label>
-                  <div className="dynamic-items-list">
-                    {(editingProduct.contents || []).map((item, cIdx) => (
-                      <div key={cIdx} className="dynamic-item-row">
-                        <input
-                          type="text"
-                          value={item}
-                          onChange={(e) => {
-                            const nextContents = [...(editingProduct.contents || [])];
-                            nextContents[cIdx] = e.target.value;
-                            setEditingProduct({ ...editingProduct, contents: nextContents });
-                          }}
-                          placeholder="Ej: 1 Lector láser USB con pedestal y cable reforzado..."
-                        />
-                        <button
-                          type="button"
-                          className="btn-remove-item"
-                          onClick={() => {
-                            const nextContents = (editingProduct.contents || []).filter((_, i) => i !== cIdx);
-                            setEditingProduct({ ...editingProduct, contents: nextContents });
-                          }}
-                          title="Quitar item"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      className="btn-add-item"
-                      onClick={() => {
-                        setEditingProduct({
-                          ...editingProduct,
-                          contents: [...(editingProduct.contents || []), '']
-                        });
-                      }}
-                    >
-                      ＋ Agregar Item Incluido
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECCIÓN 6: Ficha Técnica, Garantía y Compatibilidad */}
-              <div className="modal-section-box">
-                <h4 className="modal-section-title">
-                  <span>⚙️</span> 6. Ficha Técnica, Garantía y Soporte
-                </h4>
-
-                <div className="form-grid-3">
-                  <div className="mercado-input-group">
-                    <label>Garantía y Soporte Técnico</label>
-                    <input
-                      type="text"
-                      value={editingProduct.warranty || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, warranty: e.target.value })}
-                      placeholder="Ej: 1 Año de garantía y soporte remoto"
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Requisitos / Compatibilidad</label>
-                    <input
-                      type="text"
-                      value={editingProduct.formatType || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, formatType: e.target.value })}
-                      placeholder="Ej: Windows 10/11, Android, iOS, Cloud"
-                    />
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Código SKU / Referencia</label>
-                    <input
-                      type="text"
-                      value={editingProduct.sku || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
-                      placeholder="Ej: VOLCKAN-POS-01"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-grid-2" style={{ marginTop: '14px' }}>
-                  <div className="mercado-input-group">
-                    <label>Suite o Paquete Asociado (Opcional)</label>
-                    <select
-                      value={editingProduct.collectionId || ''}
-                      onChange={(e) => {
-                        const colId = e.target.value;
-                        const col = collections.find(c => c.id === colId);
-                        setEditingProduct({
-                          ...editingProduct,
-                          collectionId: colId || undefined,
-                          collectionName: col ? col.title : undefined
-                        });
-                      }}
-                    >
-                      <option value="">Sin Suite (Producto Individual)</option>
-                      {collections.map(col => (
-                        <option key={col.id} value={col.id}>
-                          📦 {col.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="mercado-input-group">
-                    <label>Proveedor / Desarrollador Oficial</label>
-                    <input
-                      type="text"
-                      value={editingProduct.author || 'Tecno Volckánica'}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, author: e.target.value })}
-                      placeholder="Ej: Tecno Volckánica"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer de Acciones del Modal */}
-            <div className="admin-modal-footer">
-              <button 
-                type="button" 
-                className="btn-mercado-secondary"
-                onClick={() => setIsModalOpen(false)}
-              >
-                Cancelar
-              </button>
-              <button 
-                type="button" 
-                className="btn-mercado-primary"
-                onClick={handleSaveProduct}
-              >
-                💾 Guardar Producto
-              </button>
-            </div>
-          </div>
-        </div>
+        <ProductEditorModal
+          product={editingProduct}
+          isNew={editingProduct.id.startsWith('prod-') && !products.some(p => p.id === editingProduct.id)}
+          departments={departments}
+          collections={collections}
+          popularEmojis={POPULAR_EMOJIS}
+          showAdvanced={showAdvancedProductFields}
+          onToggleAdvanced={() => setShowAdvancedProductFields(prev => !prev)}
+          onChange={setEditingProduct}
+          onImageUpload={handleModalImageUpload}
+          fileInputRef={modalFileInputRef}
+          onSave={handleSaveProduct}
+          onClose={() => setIsModalOpen(false)}
+        />
       )}
 
       {/* ==============================================================
