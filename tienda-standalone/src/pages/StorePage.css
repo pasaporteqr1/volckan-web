@@ -87,9 +87,8 @@
   background-color: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   padding: 12px clamp(16px, 2.5vw, 40px);
-  position: sticky;
-  top: 64px;
-  z-index: 800;
+  position: relative;
+  z-index: 50;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
   box-sizing: border-box;
 }

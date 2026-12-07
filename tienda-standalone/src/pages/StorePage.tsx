@@ -71,6 +71,7 @@ export default function StorePage() {
     }
   });
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState<boolean>(false);
+  const [confirmClearCart, setConfirmClearCart] = useState<boolean>(false);
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
   
   // Estado del Menú Vertical Desplegable (Desktop y Móvil)
@@ -336,12 +337,16 @@ export default function StorePage() {
     setCartItems(prev => prev.filter(item => item.product.id !== productId));
   };
 
-  // Limpiar carrito
+  // Limpiar carrito (sin window.confirm nativo)
   const handleClearCart = () => {
-    if (window.confirm('¿Deseas vaciar todos los productos del carrito?')) {
+    if (!confirmClearCart) {
       soundEffects.playClick();
-      setCartItems([]);
+      setConfirmClearCart(true);
+      return;
     }
+    soundEffects.playClick();
+    setCartItems([]);
+    setConfirmClearCart(false);
   };
 
   // Generar enlace WhatsApp para pedido
@@ -652,6 +657,40 @@ export default function StorePage() {
             </button>
             <span className="breadcrumb-separator">›</span>
             <span className="breadcrumb-current">{activeCategoryDisplayLabel}</span>
+            {selectedSubcategory && (() => {
+              const activeSub = currentCatObj
+                ? getCategorySubcategories(currentCatObj).find(s => s.id === selectedSubcategory)
+                : undefined;
+              return (
+                <>
+                  <span className="breadcrumb-separator">›</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playClick();
+                      setSelectedSubcategory('');
+                    }}
+                    title="Quitar filtro de subcategoría"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: '#fff7ed',
+                      border: '1px solid #fdba74',
+                      color: '#c2410c',
+                      borderRadius: '999px',
+                      padding: '2px 10px',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span>{activeSub?.icon || '🏷️'} {activeSub?.label || selectedSubcategory}</span>
+                    <span>✕</span>
+                  </button>
+                </>
+              );
+            })()}
           </div>
 
           {/* Selector de Ordenación Rápida */}
@@ -1531,13 +1570,34 @@ export default function StorePage() {
                     <span>💳 Finalizar Compra y Facturación ➔</span>
                   </button>
 
-                  <button
-                    type="button"
-                    className="amazon-clear-btn"
-                    onClick={handleClearCart}
-                  >
-                    Vaciar Carrito
-                  </button>
+                  {confirmClearCart ? (
+                    <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+                      <button
+                        type="button"
+                        className="amazon-clear-btn"
+                        style={{ flex: 1, background: '#fef2f2', color: '#b91c1c', borderColor: '#fecaca', fontWeight: 700 }}
+                        onClick={handleClearCart}
+                      >
+                        ✓ Sí, vaciar
+                      </button>
+                      <button
+                        type="button"
+                        className="amazon-clear-btn"
+                        style={{ flex: 1 }}
+                        onClick={() => setConfirmClearCart(false)}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="amazon-clear-btn"
+                      onClick={handleClearCart}
+                    >
+                      Vaciar Carrito
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -1595,7 +1655,7 @@ export default function StorePage() {
                       showLookInsideBadge={false} 
                     />
                     <div className="kindle-modal-format-badge">
-                      <span>📖 {selectedProduct.formatType || 'Formato Físico de Lujo + Versión Digital'}</span>
+                      <span>📦 {selectedProduct.formatType || 'Solución Física / Digital Certificada'}</span>
                     </div>
                   </div>
                 ) : (
@@ -1647,8 +1707,13 @@ export default function StorePage() {
 
                 <hr className="modal-divider" />
 
-                {/* Si es de la categoría Insumos: Acceso al Diseñador de Carnets */}
-                {selectedProduct.category === 'insumos' && (
+                {/* Si es de Impresiones & Credenciales: Acceso al Diseñador de Carnets */}
+                {isImpresionesCategory(
+                  categories.find(c => c.id === selectedProduct.category) || {
+                    id: selectedProduct.category,
+                    label: selectedProduct.categoryLabel
+                  }
+                ) && (
                   <div style={{
                     background: '#fff7ed',
                     border: '1.5px solid #fed7aa',
@@ -1865,9 +1930,9 @@ export default function StorePage() {
                       borderRadius: '8px',
                       fontSize: '0.78rem',
                       fontWeight: 600,
-                      background: 'rgba(148, 163, 184, 0.12)',
-                      border: '1px solid rgba(148, 163, 184, 0.25)',
-                      color: '#94a3b8'
+                      background: '#f1f5f9',
+                      border: '1px solid #cbd5e1',
+                      color: '#475569'
                     }}>
                       🏷️ SKU: {selectedProduct.sku}
                     </span>
@@ -1959,7 +2024,7 @@ export default function StorePage() {
                                     color: '#ffffff'
                                   }}
                                   onClick={() => {
-                                    handleAddCollectionToCart(modalParentCol, getCollectionBooks(modalParentCol.id, allProducts, allCollections));
+                                    handleAddCollectionToCart(modalParentCol, getCollectionBooks(modalParentCol, allProducts, allCollections));
                                     setSelectedProduct(null);
                                   }}
                                 >
@@ -1969,7 +2034,7 @@ export default function StorePage() {
 
                               {modalParentCol && (
                                 <a
-                                  href={getModalCollectionWhatsAppUrl(modalParentCol, getCollectionBooks(modalParentCol.id, allProducts, allCollections))}
+                                  href={getModalCollectionWhatsAppUrl(modalParentCol, getCollectionBooks(modalParentCol, allProducts, allCollections))}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="btn-amazon-buy-now"

@@ -1197,7 +1197,7 @@ export default function AdminStorePage() {
               gap: '0.4rem'
             }}
           >
-            ← Ver Tienda
+            👁️ Ver como Cliente
           </button>
 
           {currentUser ? (
