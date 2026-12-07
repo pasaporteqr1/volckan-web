@@ -768,14 +768,6 @@ export default function AdminStorePage() {
     commitProducts(next);
   };
 
-  // Restaurar catálogo base
-  const handleRestoreDefault = () => {
-    if (window.confirm('¿Deseas restaurar la colección oficial inicial de 18 productos del Mercado? Se reemplazarán los cambios actuales no guardados.')) {
-      soundEffects.playClick();
-      commitProducts(DEFAULT_MERCADO_PRODUCTS);
-    }
-  };
-
   // Subida de imagen para producto en tarjeta
   const handleCardImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, productId: string) => {
     const file = e.target.files?.[0];
@@ -1340,14 +1332,6 @@ export default function AdminStorePage() {
                   🗑️ Vaciar Catálogo
                 </button>
               )}
-              <button 
-                type="button" 
-                className="btn-mercado-secondary"
-                onClick={handleRestoreDefault}
-                title="Restaurar catálogo inicial"
-              >
-                ♻️ Restaurar Catálogo Base
-              </button>
               <button 
                 type="button" 
                 className="btn-mercado-primary"
@@ -1932,8 +1916,7 @@ export default function AdminStorePage() {
           <h3>Catálogo en Modo Limpio (0 productos)</h3>
           <p>
             El catálogo está listo para subir los productos oficiales de Volckan Store. 
-            Haz clic en <strong>＋ Nuevo Producto</strong> para registrar tu primer artículo con fotos, descripciones y precios reales,
-            o haz clic en <strong>♻️ Restaurar Catálogo Base</strong> si deseas recuperar los 18 productos de ejemplo.
+            Haz clic en <strong>＋ Nuevo Producto</strong> para registrar tu primer artículo con fotos, descripciones y precios reales.
           </p>
           <div className="admin-empty-hero-actions">
             <button 
@@ -1943,19 +1926,12 @@ export default function AdminStorePage() {
             >
               ＋ Crear Primer Producto Real
             </button>
-            <button 
-              type="button" 
-              className="btn-mercado-secondary"
-              onClick={handleRestoreDefault}
-            >
-              ♻️ Cargar 18 Productos de Ejemplo
-            </button>
           </div>
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', background: 'rgba(15, 23, 42, 0.5)', borderRadius: '16px', color: '#cbd5e1' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '16px', color: '#475569' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}>🔍</span>
-          <p style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>No se encontraron productos con el filtro aplicado.</p>
+          <p style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>No se encontraron productos con el filtro aplicado.</p>
           <button 
             className="btn-mercado-primary" 
             style={{ marginTop: '12px' }}
