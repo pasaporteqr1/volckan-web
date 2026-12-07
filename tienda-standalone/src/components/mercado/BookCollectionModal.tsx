@@ -270,6 +270,29 @@ export default function BookCollectionModal({
                     ))}
                   </div>
                 )}
+                {product.pdfUrl && (
+                  <a
+                    href={product.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      alignSelf: 'flex-start',
+                      padding: '8px 14px',
+                      borderRadius: '10px',
+                      border: '1px solid #bae6fd',
+                      background: '#f0f9ff',
+                      color: '#0369a1',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      textDecoration: 'none'
+                    }}
+                  >
+                    📄 Ver / Descargar Muestra PDF ({product.pdfName || 'PDF'})
+                  </a>
+                )}
               </div>
             )}
           </div>

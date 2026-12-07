@@ -2167,6 +2167,31 @@ export default function StorePage() {
                   </div>
                 )}
 
+                {selectedProduct.pdfUrl && (
+                  <div style={{ marginBottom: '12px' }}>
+                    <a
+                      href={selectedProduct.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #bae6fd',
+                        background: '#f0f9ff',
+                        color: '#0369a1',
+                        fontSize: '0.82rem',
+                        fontWeight: 700,
+                        textDecoration: 'none'
+                      }}
+                    >
+                      📄 Ver / Descargar PDF ({selectedProduct.pdfName || 'Ficha / Catálogo'})
+                    </a>
+                  </div>
+                )}
+
                 <hr className="modal-divider" />
 
                 {/* Bloque de Compra */}

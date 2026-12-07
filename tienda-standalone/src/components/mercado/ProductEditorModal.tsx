@@ -11,7 +11,8 @@ import {
   type BookCollection,
   type BookCollectionItem
 } from '../../data/mercadoData';
-import { uploadImageToStorage } from '../../utils/imageUpload';
+import { uploadImageWithFallback } from '../../utils/imageUpload';
+import { uploadPdfToStorage } from '../../utils/pdfUpload';
 
 interface ProductEditorModalProps {
   product: MercadoProduct;
@@ -43,6 +44,10 @@ export default function ProductEditorModal({
   onClose
 }: ProductEditorModalProps) {
   const [uploadingBookIdx, setUploadingBookIdx] = useState<number | null>(null);
+  const [uploadingMainImg, setUploadingMainImg] = useState<boolean>(false);
+  const [imgCompressionBadge, setImgCompressionBadge] = useState<string | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState<boolean>(false);
+  const [pdfCompressionBadge, setPdfCompressionBadge] = useState<string | null>(null);
   const activeType = (product.productType || 'fisico') as ProductTypeKey;
   const typeMeta = PRODUCT_TYPE_META[activeType] || PRODUCT_TYPE_META.fisico;
   const selectedDept = departments.find(d => d.id === product.category);
@@ -96,17 +101,61 @@ export default function ProductEditorModal({
     onChange({ ...product, bookCollectionItems: list });
   };
 
+  const handleUploadMainImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMainImg(true);
+    setImgCompressionBadge('⏳ Comprimiendo imagen WebP...');
+    try {
+      const res = await uploadImageWithFallback(file, 'mercado-assets');
+      onChange({ ...product, image: res.url });
+      setImgCompressionBadge(
+        `✓ Optimizada: ${res.originalKB} KB → ${res.compressedKB} KB${res.savedPercent > 0 ? ` (-${res.savedPercent}%)` : ''}`
+      );
+    } catch (err) {
+      console.error('Error comprimiendo/subiendo portada:', err);
+      onImageUpload(e);
+      setImgCompressionBadge(null);
+    } finally {
+      setUploadingMainImg(false);
+      e.target.value = '';
+    }
+  };
+
   const handleUploadBookCover = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingBookIdx(idx);
     try {
-      const url = await uploadImageToStorage(file, 'mercado-assets');
-      handleUpdateBookItem(idx, { image: url });
+      const res = await uploadImageWithFallback(file, 'mercado-assets');
+      handleUpdateBookItem(idx, { image: res.url });
+      setImgCompressionBadge(
+        `✓ Tomo ${idx + 1} optimizado: ${res.originalKB} KB → ${res.compressedKB} KB${res.savedPercent > 0 ? ` (-${res.savedPercent}%)` : ''}`
+      );
     } catch (err) {
       console.error('Error subiendo portada de tomo:', err);
     } finally {
       setUploadingBookIdx(null);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadProductPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPdf(true);
+    setPdfCompressionBadge('⏳ Comprimiendo PDF...');
+    try {
+      const res = await uploadPdfToStorage(file, 'mercado-pdfs');
+      onChange({ ...product, pdfUrl: res.url, pdfName: res.name });
+      setPdfCompressionBadge(
+        `✓ PDF listo: ${res.originalKB} KB → ${res.compressedKB} KB${res.savedPercent > 0 ? ` (-${res.savedPercent}%)` : ''}`
+      );
+    } catch (err) {
+      console.error('Error comprimiendo/subiendo PDF:', err);
+      setPdfCompressionBadge('⚠️ No se pudo subir el PDF. Intenta nuevamente.');
+    } finally {
+      setUploadingPdf(false);
       e.target.value = '';
     }
   };
@@ -185,8 +234,13 @@ export default function ProductEditorModal({
 
             {/* Foto + Título */}
             <div className="pm-hero-row">
-              <label className="pm-photo-uploader" title="Clic para subir foto del producto">
-                {product.image ? (
+              <label className="pm-photo-uploader" title="Clic para subir foto (se comprime automáticamente a WebP de alta calidad)">
+                {uploadingMainImg ? (
+                  <div className="pm-photo-empty">
+                    <span style={{ fontSize: '1.5rem' }}>⏳</span>
+                    <span>Optimizando...</span>
+                  </div>
+                ) : product.image ? (
                   <img src={product.image} alt={product.title || 'Producto'} className="pm-photo-preview" />
                 ) : (
                   <div className="pm-photo-empty">
@@ -199,7 +253,7 @@ export default function ProductEditorModal({
                   type="file"
                   accept="image/*"
                   style={{ display: 'none' }}
-                  onChange={onImageUpload}
+                  onChange={handleUploadMainImage}
                 />
               </label>
 
@@ -259,6 +313,20 @@ export default function ProductEditorModal({
                 </div>
               </div>
             </div>
+
+            {imgCompressionBadge && (
+              <div style={{
+                background: '#ecfdf5',
+                border: '1px solid #a7f3d0',
+                color: '#047857',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                fontSize: '0.76rem',
+                fontWeight: 700
+              }}>
+                {imgCompressionBadge}
+              </div>
+            )}
 
             {/* Precios */}
             <div className="pm-grid-3">
@@ -747,6 +815,74 @@ export default function ProductEditorModal({
                       placeholder="Ej: VM-001"
                     />
                   </div>
+                </div>
+
+                {/* Adjuntar PDF Comprimido (Ficha Técnica, Catálogo o Muestra de Libro) */}
+                <div className="pm-field" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px' }}>
+                  <label>📄 PDF Adjunto (Ficha, Catálogo o Muestra · Compresión automática)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: uploadingPdf ? 'wait' : 'pointer'
+                      }}
+                    >
+                      <span>{uploadingPdf ? '⏳ Comprimiendo PDF...' : '📤 Subir y Comprimir PDF'}</span>
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        style={{ display: 'none' }}
+                        disabled={uploadingPdf}
+                        onChange={handleUploadProductPdf}
+                      />
+                    </label>
+
+                    {product.pdfUrl && (
+                      <>
+                        <a
+                          href={product.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0284c7', textDecoration: 'underline' }}
+                        >
+                          📄 {product.pdfName || 'Ver PDF adjunto'} ↗
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChange({ ...product, pdfUrl: undefined, pdfName: undefined });
+                            setPdfCompressionBadge(null);
+                          }}
+                          style={{
+                            border: '1px solid #fecaca',
+                            background: '#fef2f2',
+                            color: '#dc2626',
+                            borderRadius: '6px',
+                            padding: '4px 8px',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          ✕ Quitar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {pdfCompressionBadge && (
+                    <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#047857', marginTop: '4px' }}>
+                      {pdfCompressionBadge}
+                    </span>
+                  )}
                 </div>
 
                 {/* Suite + Emoji */}

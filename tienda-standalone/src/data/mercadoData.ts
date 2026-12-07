@@ -47,6 +47,8 @@ export interface MercadoProduct {
   isBookCollection?: boolean;
   bookCollectionItems?: BookCollectionItem[];
   allowIndividualVolumes?: boolean;
+  pdfUrl?: string;
+  pdfName?: string;
 }
 
 export interface CollectionIncludedBook {
