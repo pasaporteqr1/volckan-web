@@ -743,6 +743,23 @@ export default function StorePage() {
               {/* Lista Vertical de Departamentos con Acordeón Desplegable */}
               <div className="sidebar-filter-block">
                 <div className="sidebar-categories-vertical-list">
+                  {/* Primera opción: Todo el Catálogo */}
+                  <button
+                    type="button"
+                    className={`sidebar-vertical-cat-item ${selectedCategory === 'todos' ? 'active' : ''}`}
+                    onClick={() => {
+                      soundEffects.playClick();
+                      setSelectedCategory('todos');
+                      setSelectedSubcategory('');
+                    }}
+                  >
+                    <div className="sidebar-cat-left">
+                      <span className="sidebar-cat-emoji">⚡</span>
+                      <span className="sidebar-cat-name">Todo el Catálogo</span>
+                    </div>
+                    <span className="sidebar-cat-number">{categoryCounts['todos'] || 0}</span>
+                  </button>
+
                   {/* Suites & Paquetes */}
                   <button
                     type="button"
@@ -750,6 +767,7 @@ export default function StorePage() {
                     onClick={() => {
                       soundEffects.playClick();
                       setSelectedCategory('colecciones');
+                      setSelectedSubcategory('');
                     }}
                   >
                     <div className="sidebar-cat-left">
@@ -759,7 +777,7 @@ export default function StorePage() {
                     <span className="sidebar-cat-number">{allCollections.length}</span>
                   </button>
 
-                  {categories.map(cat => {
+                  {categories.filter(cat => cat.id !== 'todos').map(cat => {
                     const isSelected = selectedCategory === cat.id;
                     const count = categoryCounts[cat.id] || 0;
                     const subcats = cat.id === 'todos' ? [] : getCategorySubcategories(cat);
@@ -1475,7 +1493,7 @@ export default function StorePage() {
                 <div className="sidebar-empty-cart">
                   <span className="empty-cart-emoji">🛒</span>
                   <h4>Tu carrito está vacío</h4>
-                  <p>Añade cuentos, juegos de mesa, barajas o kits para cotizar y comprar.</p>
+                  <p>Añade software, hardware, carnets, tarjetas o paquetes para cotizar y comprar.</p>
                 </div>
               )}
             </div>
@@ -1632,8 +1650,8 @@ export default function StorePage() {
                 {/* Si es de la categoría Insumos: Acceso al Diseñador de Carnets */}
                 {selectedProduct.category === 'insumos' && (
                   <div style={{
-                    background: 'rgba(249, 115, 22, 0.1)',
-                    border: '1.5px solid rgba(249, 115, 22, 0.35)',
+                    background: '#fff7ed',
+                    border: '1.5px solid #fed7aa',
                     borderRadius: '12px',
                     padding: '12px 16px',
                     marginBottom: '14px',
@@ -1644,10 +1662,10 @@ export default function StorePage() {
                     flexWrap: 'wrap'
                   }}>
                     <div>
-                      <strong style={{ display: 'block', color: '#fb923c', fontSize: '0.88rem' }}>
+                      <strong style={{ display: 'block', color: '#c2410c', fontSize: '0.88rem' }}>
                         🪪 Servicio de Carnetización en Línea
                       </strong>
-                      <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                      <span style={{ fontSize: '0.78rem', color: '#475569' }}>
                         Diseña tu carnet con foto y QR o comparte el formulario por link.
                       </span>
                     </div>
@@ -2058,6 +2076,24 @@ export default function StorePage() {
             {/* Contenido Scrollable Vertical de Categorías */}
             <div className="mobile-drawer-body">
               <div className="mobile-drawer-cat-list">
+                {/* Primera opción móvil: Todo el Catálogo */}
+                <button
+                  type="button"
+                  className={`mobile-drawer-cat-btn ${selectedCategory === 'todos' && !selectedSubcategory ? 'active' : ''}`}
+                  onClick={() => {
+                    soundEffects.playClick();
+                    setSelectedCategory('todos');
+                    setSelectedSubcategory('');
+                    setIsMobileDrawerOpen(false);
+                  }}
+                >
+                  <span className="mobile-cat-emoji">⚡</span>
+                  <div className="mobile-cat-info">
+                    <span className="mobile-cat-name">Todo el Catálogo</span>
+                  </div>
+                  <span className="mobile-cat-count">{categoryCounts['todos'] || 0}</span>
+                </button>
+
                 {/* Colecciones / Suites */}
                 {allCollections.length > 0 && (
                   <button
@@ -2066,6 +2102,7 @@ export default function StorePage() {
                     onClick={() => {
                       soundEffects.playClick();
                       setSelectedCategory('colecciones');
+                      setSelectedSubcategory('');
                       setIsMobileDrawerOpen(false);
                     }}
                   >
@@ -2077,7 +2114,7 @@ export default function StorePage() {
                   </button>
                 )}
 
-                {categories.map(cat => {
+                {categories.filter(cat => cat.id !== 'todos').map(cat => {
                   const isSelected = selectedCategory === cat.id;
                   const count = categoryCounts[cat.id] || 0;
                   const subcats = cat.id === 'todos' ? [] : getCategorySubcategories(cat);
