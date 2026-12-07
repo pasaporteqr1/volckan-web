@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   PRODUCT_TYPE_META,
@@ -8,8 +8,10 @@ import {
   type ProductTypeKey,
   type MercadoProduct,
   type MercadoCategory,
-  type BookCollection
+  type BookCollection,
+  type BookCollectionItem
 } from '../../data/mercadoData';
+import { uploadImageToStorage } from '../../utils/imageUpload';
 
 interface ProductEditorModalProps {
   product: MercadoProduct;
@@ -40,10 +42,74 @@ export default function ProductEditorModal({
   onSave,
   onClose
 }: ProductEditorModalProps) {
+  const [uploadingBookIdx, setUploadingBookIdx] = useState<number | null>(null);
   const activeType = (product.productType || 'fisico') as ProductTypeKey;
   const typeMeta = PRODUCT_TYPE_META[activeType] || PRODUCT_TYPE_META.fisico;
   const selectedDept = departments.find(d => d.id === product.category);
   const subcats = getCategorySubcategories(selectedDept).filter(s => !s.route);
+
+  const createDefaultBookItems = (count: number, existing: BookCollectionItem[] = []): BookCollectionItem[] => {
+    return Array.from({ length: count }, (_, idx) => {
+      if (existing[idx]) return existing[idx];
+      return {
+        id: `tomo-${Date.now()}-${idx + 1}`,
+        title: `Tomo ${idx + 1}`,
+        pages: 48,
+        synopsis: '',
+        image: '',
+        individualPrice: product.price > 0 ? Math.round((product.price / count) * 100) / 100 : 75
+      };
+    });
+  };
+
+  const handleToggleBookCollection = (enabled: boolean) => {
+    if (enabled) {
+      const currentItems = product.bookCollectionItems && product.bookCollectionItems.length > 0
+        ? product.bookCollectionItems
+        : createDefaultBookItems(3);
+      onChange({
+        ...product,
+        isBookCollection: true,
+        bookCollectionItems: currentItems
+      });
+    } else {
+      onChange({
+        ...product,
+        isBookCollection: false
+      });
+    }
+  };
+
+  const handleBookCountChange = (count: number) => {
+    const nextItems = createDefaultBookItems(count, product.bookCollectionItems || []);
+    onChange({
+      ...product,
+      isBookCollection: true,
+      bookCollectionItems: nextItems
+    });
+  };
+
+  const handleUpdateBookItem = (idx: number, patch: Partial<BookCollectionItem>) => {
+    const list = [...(product.bookCollectionItems || [])];
+    if (!list[idx]) return;
+    list[idx] = { ...list[idx], ...patch };
+    onChange({ ...product, bookCollectionItems: list });
+  };
+
+  const handleUploadBookCover = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingBookIdx(idx);
+    try {
+      const url = await uploadImageToStorage(file, 'mercado-assets');
+      handleUpdateBookItem(idx, { image: url });
+    } catch (err) {
+      console.error('Error subiendo portada de tomo:', err);
+    } finally {
+      setUploadingBookIdx(null);
+      e.target.value = '';
+    }
+  };
 
   const handleSelectType = (nextType: ProductTypeKey) => {
     const nextMeta = PRODUCT_TYPE_META[nextType];
@@ -324,6 +390,174 @@ export default function ProductEditorModal({
               </label>
             </div>
           </div>
+
+          {/* Bloque exclusivo Educativo: Colección de 1 a 5 Libros */}
+          {activeType === 'educativo' && (
+            <div className="pm-section" style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                <label className="pm-section-label" style={{ color: '#92400e', margin: 0 }}>
+                  📚 Formato Editorial Educativo
+                </label>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className={`pm-type-pill ${!product.isBookCollection ? 'active' : ''}`}
+                    onClick={() => handleToggleBookCollection(false)}
+                  >
+                    📘 Libro Individual
+                  </button>
+                  <button
+                    type="button"
+                    className={`pm-type-pill ${product.isBookCollection ? 'active' : ''}`}
+                    onClick={() => handleToggleBookCollection(true)}
+                  >
+                    📚 Colección (1 a 5 libros)
+                  </button>
+                </div>
+              </div>
+
+              {product.isBookCollection && (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #fde68a' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#78350f' }}>Cantidad de libros:</span>
+                      {[1, 2, 3, 4, 5].map(num => {
+                        const isCount = (product.bookCollectionItems?.length || 0) === num;
+                        return (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => handleBookCountChange(num)}
+                            style={{
+                              width: '30px',
+                              height: '30px',
+                              borderRadius: '8px',
+                              border: isCount ? '1.5px solid #d97706' : '1px solid #fcd34d',
+                              background: isCount ? '#f59e0b' : '#ffffff',
+                              color: isCount ? '#ffffff' : '#78350f',
+                              fontWeight: 800,
+                              fontSize: '0.82rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {num}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <label className="pm-toggle-chip" style={{ borderColor: '#fcd34d', background: '#ffffff' }}>
+                      <input
+                        type="checkbox"
+                        checked={product.allowIndividualVolumes ?? false}
+                        onChange={(e) => onChange({ ...product, allowIndividualVolumes: e.target.checked })}
+                      />
+                      <span style={{ color: '#92400e', fontWeight: 700 }}>Permitir comprar tomos sueltos</span>
+                    </label>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
+                    {(product.bookCollectionItems || []).map((book, idx) => (
+                      <div
+                        key={book.id}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '68px minmax(0, 1fr)',
+                          gap: '12px',
+                          background: '#ffffff',
+                          border: '1px solid #fde68a',
+                          borderRadius: '12px',
+                          padding: '10px'
+                        }}
+                      >
+                        <label
+                          style={{
+                            width: '68px',
+                            height: '96px',
+                            borderRadius: '8px',
+                            border: '1.5px dashed #cbd5e1',
+                            background: '#f8fafc',
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '0.68rem',
+                            color: '#64748b',
+                            textAlign: 'center'
+                          }}
+                          title={`Subir portada del Tomo ${idx + 1}`}
+                        >
+                          {uploadingBookIdx === idx ? (
+                            <span>⏳</span>
+                          ) : book.image ? (
+                            <img src={book.image} alt={book.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <>
+                              <span style={{ fontSize: '1.2rem' }}>📖</span>
+                              <span>Portada</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) => handleUploadBookCover(idx, e)}
+                          />
+                        </label>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', minWidth: 0 }}>
+                          <div className={product.allowIndividualVolumes ? 'pm-grid-3' : 'pm-grid-2'}>
+                            <div className="pm-field">
+                              <label>Título del Tomo {idx + 1}</label>
+                              <input
+                                type="text"
+                                value={book.title}
+                                onChange={(e) => handleUpdateBookItem(idx, { title: e.target.value })}
+                                placeholder={`Ej: Tomo ${idx + 1} · Aventuras de Lectura`}
+                              />
+                            </div>
+                            <div className="pm-field">
+                              <label>Páginas</label>
+                              <input
+                                type="number"
+                                min="1"
+                                value={book.pages || ''}
+                                onChange={(e) => handleUpdateBookItem(idx, { pages: parseInt(e.target.value, 10) || undefined })}
+                                placeholder="48"
+                              />
+                            </div>
+                            {product.allowIndividualVolumes && (
+                              <div className="pm-field">
+                                <label>Precio suelto (Q)</label>
+                                <input
+                                  type="number"
+                                  step="0.50"
+                                  min="0"
+                                  value={book.individualPrice ?? ''}
+                                  onChange={(e) => handleUpdateBookItem(idx, { individualPrice: e.target.value ? parseFloat(e.target.value) : undefined })}
+                                  placeholder="Ej: 85.00"
+                                />
+                              </div>
+                            )}
+                          </div>
+                          <div className="pm-field">
+                            <input
+                              type="text"
+                              value={book.synopsis || ''}
+                              onChange={(e) => handleUpdateBookItem(idx, { synopsis: e.target.value })}
+                              placeholder="Sinopsis breve del tomo (1-2 líneas para el lector)..."
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Acordeón Opciones Avanzadas */}
           <div className="pm-advanced-box">

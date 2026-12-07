@@ -1,0 +1,582 @@
+/* ==========================================================================
+   BOOK COLLECTION MODAL - DISEÑO EDITORIAL BOUTIQUE (1 A 5 TOMOS)
+   ========================================================================== */
+
+.bcm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.bcm-modal {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  width: 100%;
+  max-width: 980px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.28);
+}
+
+.bcm-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  background: #faf8f5;
+  border-bottom: 1px solid #ede9e0;
+  flex-shrink: 0;
+}
+
+.bcm-topbar-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bcm-pill-collection {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.bcm-pill-meta {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.bcm-pill-single {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.bcm-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bcm-close-btn:hover {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.bcm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  overflow-y: auto;
+  flex: 1;
+}
+
+@media (max-width: 820px) {
+  .bcm-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ZONA IZQUIERDA: Escenario Papel + Estantería */
+.bcm-stage-col {
+  background: #faf8f5;
+  border-right: 1px solid #ede9e0;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+@media (max-width: 820px) {
+  .bcm-stage-col {
+    border-right: none;
+    border-bottom: 1px solid #ede9e0;
+  }
+}
+
+.bcm-book-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bcm-book-frame {
+  width: 210px;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px 12px 12px 4px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow:
+    -8px 14px 28px rgba(15, 23, 42, 0.18),
+    inset 6px 0 12px rgba(15, 23, 42, 0.08);
+  border: 1px solid #e2e8f0;
+  position: relative;
+}
+
+.bcm-book-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bcm-book-cover-fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  text-align: center;
+  color: #78350f;
+}
+
+.bcm-fallback-vol {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.bcm-fallback-emoji {
+  font-size: 2.6rem;
+}
+
+.bcm-stage-caption {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.bcm-stage-caption strong {
+  color: #0f172a;
+}
+
+/* Estantería Interactiva */
+.bcm-shelf-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bcm-shelf-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.bcm-shelf-header small {
+  font-weight: 500;
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.bcm-shelf-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 8px;
+}
+
+.bcm-shelf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  min-width: 0;
+}
+
+.bcm-shelf-item:hover {
+  border-color: #f59e0b;
+  transform: translateY(-2px);
+}
+
+.bcm-shelf-item.active {
+  border-color: #d97706;
+  background: #fffbeb;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.18);
+}
+
+.bcm-shelf-thumb {
+  width: 100%;
+  max-width: 58px;
+  aspect-ratio: 2 / 3;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #f1f5f9;
+  position: relative;
+}
+
+.bcm-shelf-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bcm-shelf-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #78350f;
+  background: #fef3c7;
+  font-size: 0.85rem;
+}
+
+.bcm-shelf-num {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bcm-shelf-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #334155;
+  text-align: center;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ZONA DERECHA: Decisión y Compra */
+.bcm-info-col {
+  padding: 24px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bcm-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.bcm-byline {
+  margin: -10px 0 0;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.bcm-byline strong {
+  color: #0f172a;
+}
+
+.bcm-editorial-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.bcm-attr {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bcm-attr-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.bcm-attr strong {
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.bcm-price-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.bcm-price-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bcm-price-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.bcm-price-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bcm-price-main {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.bcm-price-old {
+  font-size: 0.9rem;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.bcm-savings-tag {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.bcm-primary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bcm-btn-buy-collection {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
+}
+
+.bcm-btn-buy-collection:hover {
+  filter: brightness(1.04);
+}
+
+.bcm-secondary-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bcm-btn-school-wa {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+}
+
+.bcm-btn-school-wa:hover {
+  background: #d1fae5;
+}
+
+.bcm-btn-share {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+}
+
+/* Micro-ficha del tomo activo */
+.bcm-volume-spotlight {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bcm-volume-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bcm-volume-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #b45309;
+  display: block;
+}
+
+.bcm-volume-head h4 {
+  margin: 2px 0 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bcm-volume-pages {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bcm-volume-synopsis {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.48;
+}
+
+.bcm-single-buy-row {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed #fcd34d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bcm-single-label {
+  display: block;
+  font-size: 0.74rem;
+  color: #78350f;
+  font-weight: 600;
+}
+
+.bcm-single-price {
+  font-size: 1rem;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.bcm-btn-buy-single {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #d97706;
+  background: #ffffff;
+  color: #b45309;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bcm-btn-buy-single:hover {
+  background: #fef3c7;
+}
+
+.bcm-details-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bcm-long-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.bcm-features-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bcm-feature-pill {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}

@@ -1,3 +1,12 @@
+export interface BookCollectionItem {
+  id: string;
+  title: string;
+  pages?: number;
+  synopsis?: string;
+  image?: string;
+  individualPrice?: number;
+}
+
 export interface MercadoProduct {
   id: string;
   title: string;
@@ -35,6 +44,9 @@ export interface MercadoProduct {
   isbn?: string;
   coverTheme?: 'amber' | 'cyan' | 'emerald' | 'purple' | 'ruby';
   onlySoldAsPack?: boolean;
+  isBookCollection?: boolean;
+  bookCollectionItems?: BookCollectionItem[];
+  allowIndividualVolumes?: boolean;
 }
 
 export interface CollectionIncludedBook {

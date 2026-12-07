@@ -15,12 +15,14 @@ import {
   type ProductTypeKey,
   type MercadoProduct,
   type BookCollection,
+  type BookCollectionItem,
   type MercadoCategory
 } from '../data/mercadoData';
 import KindleBookCover from '../components/mercado/KindleBookCover';
 import KindleBookCard from '../components/mercado/KindleBookCard';
 import KindleCollectionsView from '../components/mercado/KindleCollectionsView';
 import ProductShareModal from '../components/mercado/ProductShareModal';
+import BookCollectionModal from '../components/mercado/BookCollectionModal';
 import { soundEffects } from '../utils/soundEffects';
 import { CONTACT } from '../constants';
 import './StorePage.css';
@@ -258,6 +260,28 @@ export default function StorePage() {
     setTimeout(() => {
       setAddedNotice(null);
     }, 2400);
+  };
+
+  // Agregar un tomo individual de una colección educativa al carrito
+  const handleAddSingleVolumeToCart = (parentProduct: MercadoProduct, volume: BookCollectionItem, volumeIndex: number) => {
+    const volCount = Math.max(1, parentProduct.bookCollectionItems?.length || 1);
+    const unitPrice = volume.individualPrice && volume.individualPrice > 0
+      ? volume.individualPrice
+      : Math.round((parentProduct.price / volCount) * 100) / 100;
+
+    const singleVolumeProduct: MercadoProduct = {
+      ...parentProduct,
+      id: `${parentProduct.id}-tomo-${volumeIndex + 1}`,
+      title: `${parentProduct.title} · Tomo ${volumeIndex + 1}: ${volume.title}`,
+      price: unitPrice,
+      originalPrice: undefined,
+      image: volume.image || parentProduct.image,
+      badge: `TOMO ${volumeIndex + 1}`,
+      isBookCollection: false,
+      onlySoldAsPack: false
+    };
+
+    handleAddToCart(singleVolumeProduct, 1);
   };
 
   // Leer parámetros URL para enlace directo desde el Home
@@ -1276,7 +1300,7 @@ export default function StorePage() {
                           </div>
                         )}
 
-                        {/* Ilustración / Imagen del producto */}
+                        {/* Ilustración / Estantería de Colección Educativa o Imagen del producto */}
                         <div 
                           className="card-image-box"
                           onClick={() => {
@@ -1286,7 +1310,59 @@ export default function StorePage() {
                           }}
                           title={`Ver detalle de ${product.title}`}
                         >
-                          {product.image ? (
+                          {product.isBookCollection && product.bookCollectionItems && product.bookCollectionItems.length > 0 ? (
+                            <div style={{
+                              width: '100%',
+                              height: '100%',
+                              background: 'linear-gradient(180deg, #faf8f5 0%, #f1ede4 100%)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '10px',
+                              padding: '14px 10px',
+                              boxSizing: 'border-box'
+                            }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%' }}>
+                                {product.bookCollectionItems.slice(0, 5).map((vol, idx) => (
+                                  <div
+                                    key={vol.id || idx}
+                                    style={{
+                                      width: product.bookCollectionItems!.length <= 3 ? '58px' : '42px',
+                                      aspectRatio: '2 / 3',
+                                      borderRadius: '4px 6px 6px 4px',
+                                      overflow: 'hidden',
+                                      background: '#fef3c7',
+                                      border: '1px solid #e2e8f0',
+                                      boxShadow: '-3px 6px 12px rgba(15, 23, 42, 0.16)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0
+                                    }}
+                                  >
+                                    {vol.image ? (
+                                      <img src={vol.image} alt={vol.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                                    ) : (
+                                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#92400e' }}>T{idx + 1}</span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                              <span style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 800,
+                                color: '#92400e',
+                                background: '#fef3c7',
+                                border: '1px solid #fcd34d',
+                                padding: '2px 10px',
+                                borderRadius: '999px'
+                              }}>
+                                📚 Colección · {product.bookCollectionItems.length} {product.bookCollectionItems.length === 1 ? 'libro' : 'libros'}
+                                {product.allowIndividualVolumes ? ' · + Tomos sueltos' : ''}
+                              </span>
+                            </div>
+                          ) : product.image ? (
                             <img src={product.image} alt={product.title} className="card-product-img" loading="lazy" />
                           ) : (
                             <span className="card-product-icon">{product.icon}</span>
@@ -1688,9 +1764,23 @@ export default function StorePage() {
       )}
 
       {/* ==============================================================
+          CONTENEDOR EDITORIAL EXCLUSIVO PARA COLECCIONES EDUCATIVAS (1-5 TOMOS)
+          ============================================================== */}
+      {selectedProduct && selectedProduct.isBookCollection && selectedProduct.bookCollectionItems && selectedProduct.bookCollectionItems.length > 0 && (
+        <BookCollectionModal
+          product={selectedProduct}
+          whatsappPhone={mercadoConfig.whatsappPhone || CONTACT.whatsappPhone}
+          onAddCollectionToCart={(prod) => handleAddToCart(prod, 1)}
+          onAddSingleVolumeToCart={handleAddSingleVolumeToCart}
+          onShare={handleOpenShareProduct}
+          onClose={() => setSelectedProduct(null)}
+        />
+      )}
+
+      {/* ==============================================================
           MODAL DE DETALLE DE PRODUCTO (Estilo Amazon / Temu Claro)
           ============================================================== */}
-      {selectedProduct && createPortal(
+      {selectedProduct && !(selectedProduct.isBookCollection && selectedProduct.bookCollectionItems && selectedProduct.bookCollectionItems.length > 0) && createPortal(
         <div 
           className="amazon-modal-overlay animate-fade-in"
           onClick={() => setSelectedProduct(null)}
