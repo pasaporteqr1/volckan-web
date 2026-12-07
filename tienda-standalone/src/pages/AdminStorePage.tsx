@@ -2027,7 +2027,7 @@ export default function AdminStorePage() {
           MODAL DE CONFIGURACIÓN DE COLECCIÓN / PACK (5 LIBROS)
           ============================================================== */}
       {isCollectionModalOpen && editingCollection && (
-        <div className="admin-modal-overlay animate-fade-in" onClick={() => setIsCollectionModalOpen(false)}>
+        <div className="admin-modal-overlay animate-fade-in">
           <div 
             className="admin-mercado-modal animate-scale-up" 
             style={{ maxWidth: '880px' }}
@@ -2547,7 +2547,7 @@ export default function AdminStorePage() {
 
       {/* 5. MODAL DE CREAR / EDITAR DEPARTAMENTO */}
       {isDepartmentModalOpen && editingDepartment && (
-        <div className="admin-modal-overlay animate-fade-in" onClick={() => setIsDepartmentModalOpen(false)}>
+        <div className="admin-modal-overlay animate-fade-in">
           <div 
             className="admin-mercado-modal animate-scale-up" 
             onClick={(e) => e.stopPropagation()} 

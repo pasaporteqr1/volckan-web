@@ -188,8 +188,8 @@ export default function ProductEditorModal({
   };
 
   return createPortal(
-    <div className="pm-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="pm-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="pm-overlay" role="dialog" aria-modal="true">
+      <div className="pm-modal">
         {/* Header limpio */}
         <div className="pm-header">
           <div className="pm-header-title-wrap">
