@@ -9,7 +9,7 @@ interface StoreTopBarProps {
   slogan?: string;
 }
 
-export default function StoreTopBar({ slogan = 'Ecosistema de Software, Licencias y Soluciones QR' }: StoreTopBarProps) {
+export default function StoreTopBar(_props: StoreTopBarProps) {
   const navigate = useNavigate();
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEffects.isMuted());
 
@@ -41,9 +41,6 @@ export default function StoreTopBar({ slogan = 'Ecosistema de Software, Licencia
               width="160"
               height="40"
             />
-          </div>
-          <div className="store-brand-texts">
-            <span className="store-brand-subtitle">{slogan}</span>
           </div>
         </div>
 
