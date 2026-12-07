@@ -43,7 +43,7 @@ export default function StoreTopBar({ slogan = 'Ecosistema de Software, Licencia
             />
           </div>
           <div className="store-brand-texts">
-            <span className="store-brand-title">Volckan Store</span>
+            <span className="store-brand-title">volckan.mercado</span>
             <span className="store-brand-subtitle">{slogan}</span>
           </div>
         </div>

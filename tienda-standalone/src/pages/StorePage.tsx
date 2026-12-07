@@ -130,7 +130,7 @@ export default function StorePage() {
       if (foundProd) {
         setSelectedProduct(foundProd);
         setDetailQuantity(1);
-        document.title = `${foundProd.title} | Volckan Store`;
+        document.title = `${foundProd.title} | volckan.mercado`;
         return;
       }
       if (allCollections.length > 0) {
@@ -141,7 +141,7 @@ export default function StorePage() {
             const el = document.getElementById(`collection-${foundCol.id}`);
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 200);
-          document.title = `${foundCol.title} | Volckan Store`;
+          document.title = `${foundCol.title} | volckan.mercado`;
           return;
         }
       }
@@ -155,7 +155,7 @@ export default function StorePage() {
           const el = document.getElementById(`collection-${foundCol.id}`);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 200);
-        document.title = `${foundCol.title} | Volckan Store`;
+        document.title = `${foundCol.title} | volckan.mercado`;
       }
     }
   }, [routeProductId, searchParams, allProducts, allCollections]);
@@ -163,7 +163,7 @@ export default function StorePage() {
   // Sincronizar URL del navegador cuando se abre o cierra la vista previa del producto (manteniendo el hash)
   useEffect(() => {
     if (selectedProduct) {
-      document.title = `${selectedProduct.title} | Volckan Store`;
+      document.title = `${selectedProduct.title} | volckan.mercado`;
       const hash = window.location.hash || '#/';
       const [path, queryString] = hash.split('?');
       const params = new URLSearchParams(queryString || '');
@@ -175,7 +175,7 @@ export default function StorePage() {
         }
       }
     } else {
-      document.title = 'Volckan Store | Ecosistema Tecnológico & Soluciones QR';
+      document.title = 'volckan.mercado | Mercado Multiproducto';
       const hash = window.location.hash || '#/';
       if (hash.includes('p=')) {
         const [path, queryString] = hash.split('?');
@@ -356,7 +356,7 @@ export default function StorePage() {
   const getWhatsAppOrderUrl = () => {
     const lines = [
       '¡Hola Tecno Volckánica! 👋',
-      'Quiero solicitar una cotización / pedido en Volckan Store:',
+      'Quiero solicitar una cotización / pedido en volckan.mercado:',
       '',
       ...cartItems.map(item => `• ${item.quantity}x ${item.product.title} (Q ${(item.product.price * item.quantity).toFixed(2)})`),
       '',
@@ -546,7 +546,7 @@ export default function StorePage() {
           <div className="mercado-brand-section">
             <h1 className="mercado-store-logo">
               <span className="logo-cart-icon">🛒</span>
-              <span className="logo-text">volckan<small>.store</small></span>
+              <span className="logo-text">volckan<small>.mercado</small></span>
             </h1>
             <span className="mercado-tagline">Mercado Multiproducto · Todo en un solo lugar</span>
           </div>
@@ -1776,7 +1776,7 @@ export default function StorePage() {
                     const pMeta = PRODUCT_TYPE_META[(selectedProduct.productType || 'fisico') as ProductTypeKey] || PRODUCT_TYPE_META.fisico;
                     return (
                       <span>
-                        de <strong>{selectedProduct.author || 'Volckan Store'}</strong> ({pMeta.creatorRole})
+                        de <strong>{selectedProduct.author || 'volckan.mercado'}</strong> ({pMeta.creatorRole})
                       </span>
                     );
                   })()}

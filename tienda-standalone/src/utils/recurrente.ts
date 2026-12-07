@@ -80,7 +80,7 @@ export async function createRecurrenteCheckout({
       customer_name: order.customer.name,
       customer_phone: order.customer.phone,
       customer_nit: order.customer.nit || 'C/F',
-      store: 'Volckan Store'
+      store: 'volckan.mercado'
     },
     success_url: successUrl || defaultSuccess,
     cancel_url: cancelUrl || defaultCancel

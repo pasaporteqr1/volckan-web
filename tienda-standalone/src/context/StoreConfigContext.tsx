@@ -66,7 +66,7 @@ export function sanitizeFirestoreData<T extends Record<string, any>>(obj: T): T 
 const DEFAULT_STORE_CONFIG: StoreAnnouncementConfig = {
   announcement: "Ecosistema Tecnológico Volckan · Software SaaS, Carnetización Inteligente y Soluciones QR",
   whatsappPhone: CONTACT.whatsappPhone,
-  bannerTitle: "Volckan Store & Ecosistema de Soluciones",
+  bannerTitle: "volckan.mercado & Ecosistema de Soluciones",
   bannerSubtitle: "Licencias de software, módulos POS, carnetización con QR de emergencia y hardware para empresas e instituciones",
   showPromoStrip: true
 };

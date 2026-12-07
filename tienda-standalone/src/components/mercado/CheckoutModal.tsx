@@ -151,7 +151,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
         const lines = [
           '¡Hola Tecno Volckánica! 👋',
-          `Acabo de registrar el pedido *#${orderNumber}* en Volckan Store:`,
+          `Acabo de registrar el pedido *#${orderNumber}* en volckan.mercado:`,
           '',
           `👤 *Cliente:* ${baseOrder.customer.name}`,
           `📞 *Teléfono:* ${baseOrder.customer.phone}`,

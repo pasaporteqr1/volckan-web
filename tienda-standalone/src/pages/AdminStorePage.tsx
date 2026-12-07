@@ -340,7 +340,7 @@ export default function AdminStorePage() {
   const mercadoConfig = localConfig.mercadoConfig || {
     announcement: "Ecosistema Tecnológico Volckan · Software, Carnetización e Impresión Empresarial",
     whatsappPhone: "50246741239",
-    bannerTitle: "Volckan Store & Ecosistema de Soluciones",
+    bannerTitle: "volckan.mercado & Ecosistema de Soluciones",
     bannerSubtitle: "Licencias de software, módulos POS, carnetización inteligente y hardware empresarial",
     showPromoStrip: true
   };
@@ -586,7 +586,7 @@ export default function AdminStorePage() {
   };
 
   const handleRestoreDefaultDepartments = async () => {
-    if (window.confirm('¿Restaurar los departamentos originales de Volckan Store? No se eliminarán tus productos existentes.')) {
+    if (window.confirm('¿Restaurar los departamentos originales de volckan.mercado? No se eliminarán tus productos existentes.')) {
       soundEffects.playClick();
       await commitDepartments(DEFAULT_MERCADO_DEPARTMENTS);
       soundEffects.playSuccessFanfare();
@@ -1121,7 +1121,7 @@ export default function AdminStorePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#ffffff', color: '#0f172a' }}>
-      <StoreTopBar slogan="Modo Editor en Vivo · Volckan Store" />
+      <StoreTopBar slogan="Modo Editor en Vivo · volckan.mercado" />
       <div className="admin-mercado-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '20px clamp(16px, 2.5vw, 36px) 60px' }}>
       {restoredDraftNotice && (
         <div style={{
@@ -1163,7 +1163,7 @@ export default function AdminStorePage() {
           </div>
           <div className="admin-mercado-heading">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ margin: 0 }}>Volckan Store · Modo Editor</h3>
+              <h3 style={{ margin: 0 }}>volckan.mercado · Modo Editor</h3>
               <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 700, background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', padding: '2px 8px', borderRadius: '6px' }}>
                 ✏️ VISTA EDITABLE
               </span>
@@ -1915,7 +1915,7 @@ export default function AdminStorePage() {
           </div>
           <h3>Catálogo en Modo Limpio (0 productos)</h3>
           <p>
-            El catálogo está listo para subir los productos oficiales de Volckan Store. 
+            El catálogo está listo para subir los productos oficiales de volckan.mercado. 
             Haz clic en <strong>＋ Nuevo Producto</strong> para registrar tu primer artículo con fotos, descripciones y precios reales.
           </p>
           <div className="admin-empty-hero-actions">

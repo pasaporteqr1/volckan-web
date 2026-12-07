@@ -12,7 +12,7 @@ export default function PaymentCancelPage() {
 
   return (
     <div className="payment-status-root animate-fade-in">
-      <StoreTopBar slogan="Estado de la Transacción · Volckan Store" />
+      <StoreTopBar slogan="Estado de la Transacción · volckan.mercado" />
 
       <main className="payment-status-container">
         <div className="payment-status-card cancel animate-scale-up">
