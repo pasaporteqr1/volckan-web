@@ -33,7 +33,7 @@ export default function BookCollectionModal({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
-  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
 
   const isViewingGeneral = activeIndex === -1 && hasGeneralCover;
   const activeVolume = !isViewingGeneral ? (volumes[activeIndex] || volumes[0]) : null;
@@ -72,31 +72,68 @@ export default function BookCollectionModal({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (zoom <= 1) return;
+    // Ignorar si el clic fue en una flecha de navegación
+    if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    setIsDragging(true);
+    setIsDragging(zoom > 1);
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
       panX: pan.x,
-      panY: pan.y
+      panY: pan.y,
+      moved: false
     };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || !dragStartRef.current || zoom <= 1) return;
+    if (!dragStartRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
-    const limit = 160 * (zoom - 1);
+    if (Math.hypot(dx, dy) > 5) {
+      dragStartRef.current.moved = true;
+    }
+    if (zoom <= 1 || !isDragging) return;
+    const limit = 180 * (zoom - 1);
     setPan({
       x: Math.max(-limit, Math.min(limit, dragStartRef.current.panX + dx)),
       y: Math.max(-limit, Math.min(limit, dragStartRef.current.panY + dy))
     });
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = dragStartRef.current;
     setIsDragging(false);
     dragStartRef.current = null;
+
+    if (!start || start.moved) return;
+
+    // Clic limpio con la lupa: alterna entre 100% y 200% centrado hacia el punto del clic
+    soundEffects.playClick();
+    if (zoom <= 1) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const offsetX = (rect.left + rect.width / 2) - e.clientX;
+      const offsetY = (rect.top + rect.height / 2) - e.clientY;
+      const nextZoom = 2;
+      const limit = 180 * (nextZoom - 1);
+      setZoom(nextZoom);
+      setPan({
+        x: Math.max(-limit, Math.min(limit, offsetX * 0.65)),
+        y: Math.max(-limit, Math.min(limit, offsetY * 0.65))
+      });
+    } else {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.35 : -0.35;
+    setZoom(prev => {
+      const next = Math.max(1, Math.min(3.5, Math.round((prev + delta) * 100) / 100));
+      if (next <= 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
   };
 
   const minSlideIndex = hasGeneralCover ? -1 : 0;
@@ -216,9 +253,12 @@ export default function BookCollectionModal({
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  onDoubleClick={() => (zoom > 1 ? handleResetZoom() : setZoom(2))}
-                  title={zoom > 1 ? 'Arrastra para explorar detalles · Doble clic para restablecer' : 'Doble clic o usa los controles para hacer zoom'}
+                  onPointerCancel={() => {
+                    setIsDragging(false);
+                    dragStartRef.current = null;
+                  }}
+                  onWheel={handleWheelZoom}
+                  title={zoom > 1 ? 'Arrastra para explorar · Clic para volver a 100%' : 'Clic para acercar con la lupa (200%)'}
                 >
                   {activeImageUrl ? (
                     <img
@@ -544,8 +584,11 @@ export default function BookCollectionModal({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            onDoubleClick={() => (zoom > 1 ? handleResetZoom() : setZoom(2.2))}
+            onPointerCancel={() => {
+              setIsDragging(false);
+              dragStartRef.current = null;
+            }}
+            onWheel={handleWheelZoom}
           >
             {(volumes.length + (hasGeneralCover ? 1 : 0)) > 1 && (
               <>
