@@ -99,6 +99,7 @@ export interface MercadoCategory {
   icon: string;
   description?: string;
   order?: number;
+  hidden?: boolean;
   subcategories?: MercadoSubcategory[];
 }
 

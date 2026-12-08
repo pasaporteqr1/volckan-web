@@ -451,13 +451,20 @@ export default function StorePage() {
     setExpandedCats(prev => ({ ...prev, [catId]: !prev[catId] }));
   };
 
-  // Departamentos y Categorías activas (exactamente las mismas que en Gestionar Categorías del Admin)
+  // Departamentos y Categorías activas (excluyendo categorías ocultas desde el Admin)
+  const hiddenCategoryIds = useMemo(() => {
+    const rawCategories: MercadoCategory[] = (storeCategories && Array.isArray(storeCategories) && storeCategories.length > 0)
+      ? storeCategories
+      : DEFAULT_MERCADO_DEPARTMENTS;
+    return new Set(rawCategories.filter(c => c.hidden).map(c => c.id));
+  }, [storeCategories]);
+
   const categories = useMemo(() => {
     const rawCategories: MercadoCategory[] = (storeCategories && Array.isArray(storeCategories) && storeCategories.length > 0)
       ? [...storeCategories].sort((a, b) => (a.order || 0) - (b.order || 0))
       : DEFAULT_MERCADO_DEPARTMENTS;
 
-    const filtered = rawCategories.filter(c => c.id !== 'tarjetas');
+    const filtered = rawCategories.filter(c => c.id !== 'tarjetas' && !c.hidden);
 
     return [
       { id: 'todos', label: 'Todo el Catálogo', icon: '⚡' },
@@ -465,18 +472,24 @@ export default function StorePage() {
     ];
   }, [storeCategories]);
 
+  // Productos visibles públicamente (excluye productos de categorías ocultas)
+  const visibleProducts = useMemo(() => {
+    if (hiddenCategoryIds.size === 0) return allProducts;
+    return allProducts.filter(p => !hiddenCategoryIds.has(p.category));
+  }, [allProducts, hiddenCategoryIds]);
+
   // Conteo de productos por categoría
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { todos: allProducts.length };
+    const counts: Record<string, number> = { todos: visibleProducts.length };
     categories.forEach(cat => {
       if (isImpresionesCategory(cat)) {
-        counts[cat.id] = allProducts.filter(p => p.category === cat.id || p.category === 'insumos' || p.category === 'tarjetas').length;
+        counts[cat.id] = visibleProducts.filter(p => p.category === cat.id || p.category === 'insumos' || p.category === 'tarjetas').length;
       } else if (cat.id !== 'todos') {
-        counts[cat.id] = allProducts.filter(p => p.category === cat.id).length;
+        counts[cat.id] = visibleProducts.filter(p => p.category === cat.id).length;
       }
     });
     return counts;
-  }, [allProducts, categories]);
+  }, [visibleProducts, categories]);
 
   const currentCatObj = useMemo(() => {
     return categories.find(c => c.id === selectedCategory);
@@ -494,11 +507,11 @@ export default function StorePage() {
 
   const activeCategoryItemCount = isCollectionsActive
     ? allCollections.length
-    : (categoryCounts[selectedCategory] || allProducts.length);
+    : (categoryCounts[selectedCategory] || visibleProducts.length);
 
   // Filtrado y ordenamiento de productos
   const filteredProducts = useMemo(() => {
-    let list = allProducts;
+    let list = visibleProducts;
 
     // Filtro por categoría y subcategoría
     if (selectedCategory !== 'todos') {

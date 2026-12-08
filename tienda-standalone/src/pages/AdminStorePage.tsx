@@ -558,6 +558,22 @@ export default function AdminStorePage() {
     await commitDepartments(reordered);
   };
 
+  const handleToggleDepartmentHidden = async (deptId: string) => {
+    soundEffects.playClick();
+    const target = departments.find(d => d.id === deptId);
+    if (!target) return;
+    const nextHidden = !target.hidden;
+    const nextDepts = departments.map(d =>
+      d.id === deptId ? { ...d, hidden: nextHidden } : d
+    );
+    await commitDepartments(nextDepts);
+    showToast(
+      nextHidden
+        ? `🙈 "${target.label}" oculta de la página`
+        : `👁️ "${target.label}" visible en la página`
+    );
+  };
+
   const handlePromptDeleteDepartment = (dept: MercadoCategory) => {
     soundEffects.playClick();
     setDepartmentToDelete(dept);
@@ -1619,7 +1635,10 @@ export default function AdminStorePage() {
 
                 return (
                   <div key={dept.id} className="admin-sidebar-cat-group">
-                    <div className={`admin-sidebar-cat-row ${isSelected && !selectedSubcategory ? 'active' : ''}`}>
+                    <div
+                      className={`admin-sidebar-cat-row ${isSelected && !selectedSubcategory ? 'active' : ''}`}
+                      style={dept.hidden ? { opacity: 0.62 } : undefined}
+                    >
                       <button
                         type="button"
                         className="admin-sidebar-cat-main-btn"
@@ -1629,10 +1648,17 @@ export default function AdminStorePage() {
                           setSelectedSubcategory('');
                           setExpandedSidebarCats(prev => ({ ...prev, [dept.id]: !prev[dept.id] }));
                         }}
-                        title="Filtrar y desplegar subcategorías"
+                        title={dept.hidden ? `${dept.label} (Oculta de la página pública)` : 'Filtrar y desplegar subcategorías'}
                       >
                         <span className="admin-sidebar-cat-emoji">{dept.icon}</span>
-                        <span className="admin-sidebar-cat-label">{dept.label}</span>
+                        <span className="admin-sidebar-cat-label">
+                          {dept.label}
+                          {dept.hidden && (
+                            <span style={{ marginLeft: '6px', fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
+                              Oculta
+                            </span>
+                          )}
+                        </span>
                         <span className="admin-sidebar-cat-count">{count}</span>
                         <span
                           className="admin-sidebar-chevron"
@@ -1643,6 +1669,17 @@ export default function AdminStorePage() {
                       </button>
 
                       <div className="admin-sidebar-row-actions">
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleDepartmentHidden(dept.id);
+                          }}
+                          title={dept.hidden ? `Mostrar "${dept.label}" en la página` : `Ocultar "${dept.label}" de la página`}
+                        >
+                          {dept.hidden ? '🙈' : '👁️'}
+                        </button>
                         <button
                           type="button"
                           className="admin-sidebar-mini-btn add"
@@ -2707,6 +2744,34 @@ export default function AdminStorePage() {
                       placeholder="Breve explicación de los materiales que integran este departamento..."
                     />
                   </div>
+
+                  <div className="mercado-input-group" style={{ marginTop: '8px' }}>
+                    <label style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: editingDepartment.hidden ? '#fef2f2' : '#f8fafc',
+                      border: editingDepartment.hidden ? '1px solid #fecaca' : '1px solid #e2e8f0',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      color: editingDepartment.hidden ? '#991b1b' : '#334155'
+                    }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingDepartment.hidden)}
+                        onChange={(e) => setEditingDepartment({ ...editingDepartment, hidden: e.target.checked })}
+                        style={{ width: '16px', height: '16px', accentColor: '#dc2626', cursor: 'pointer' }}
+                      />
+                      <span>
+                        🙈 Ocultar esta categoría de la página pública
+                        <small style={{ display: 'block', fontWeight: 400, color: '#64748b', marginTop: '2px' }}>
+                          No se mostrará en el menú ni sus productos en el catálogo público, pero seguirán editables aquí.
+                        </small>
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -2990,7 +3055,11 @@ export default function AdminStorePage() {
                         const canMoveDown = idx < departments.length - 1;
 
                         return (
-                          <div key={dept.id} className="drawer-dept-card">
+                          <div
+                            key={dept.id}
+                            className="drawer-dept-card"
+                            style={dept.hidden ? { opacity: 0.68, borderColor: '#fecaca', background: '#fffbfb' } : undefined}
+                          >
                             <div className="drawer-dept-info">
                               <div className="drawer-dept-icon">
                                 <span>{dept.icon}</span>
@@ -3008,6 +3077,20 @@ export default function AdminStorePage() {
                                   }}>
                                     #{idx + 1}
                                   </span>
+                                  {dept.hidden && (
+                                    <span style={{
+                                      fontSize: '0.68rem',
+                                      color: '#dc2626',
+                                      background: '#fef2f2',
+                                      border: '1px solid #fecaca',
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      fontWeight: 800,
+                                      textTransform: 'uppercase'
+                                    }}>
+                                      Oculta
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="drawer-dept-meta">
                                   <span>ID: {dept.id}</span>
@@ -3020,6 +3103,20 @@ export default function AdminStorePage() {
                             </div>
 
                             <div className="drawer-dept-actions">
+                              <button
+                                type="button"
+                                className="btn-card-icon"
+                                onClick={() => handleToggleDepartmentHidden(dept.id)}
+                                title={dept.hidden ? 'Mostrar categoría en la página pública' : 'Ocultar categoría de la página pública'}
+                                style={{
+                                  padding: '5px 8px',
+                                  fontSize: '0.78rem',
+                                  background: dept.hidden ? '#fef2f2' : undefined,
+                                  borderColor: dept.hidden ? '#fecaca' : undefined
+                                }}
+                              >
+                                {dept.hidden ? '🙈' : '👁️'}
+                              </button>
                               <button
                                 type="button"
                                 className="btn-card-icon"
