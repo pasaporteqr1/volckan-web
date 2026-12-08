@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   DEFAULT_MERCADO_PRODUCTS, 
   DEFAULT_BOOK_COLLECTIONS, 
@@ -159,7 +159,15 @@ const createEmptyCollection = (): BookCollection => ({
 
 export default function AdminStorePage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { currentUser, loading: authLoading, isAdmin, logout } = useAuth();
+
+  // Recordar sesión de editor para mostrar el botón "✏️ Editar" desde la ficha del producto
+  useEffect(() => {
+    try {
+      localStorage.setItem('volckan_admin_mode', '1');
+    } catch {}
+  }, []);
   const { 
     products: initialProducts, 
     collections: initialCollections, 
@@ -683,6 +691,23 @@ export default function AdminStorePage() {
     }
     return list;
   }, [products, selectedCategory, selectedSubcategory, searchTerm]);
+
+  // Abrir automáticamente el editor de producto si viene ?edit=<productId> desde la ficha en tienda
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (editId && products.length > 0) {
+      const target = products.find(p => p.id === editId);
+      if (target) {
+        setAdminSubTab('productos');
+        setShowAdvancedProductFields(false);
+        setEditingProduct({ ...target });
+        setIsModalOpen(true);
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('edit');
+        setSearchParams(nextParams, { replace: true });
+      }
+    }
+  }, [searchParams, products, setSearchParams]);
 
   // Abrir modal de nuevo producto (preselecciona la categoría activa y su tipo de producto)
   const handleOpenNew = () => {
@@ -1238,6 +1263,7 @@ export default function AdminStorePage() {
               className="btn-mercado-logout"
               onClick={async () => {
                 soundEffects.playClick();
+                try { localStorage.removeItem('volckan_admin_mode'); } catch {}
                 await logout();
               }}
               title={`Cerrar sesión de administrador (${currentUser?.email || ''})`}

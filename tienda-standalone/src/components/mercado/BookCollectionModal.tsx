@@ -10,6 +10,7 @@ interface BookCollectionModalProps {
   onAddCollectionToCart: (product: MercadoProduct) => void;
   onAddSingleVolumeToCart: (product: MercadoProduct, volume: BookCollectionItem, volumeIndex: number) => void;
   onShare: (product: MercadoProduct) => void;
+  onEditProduct?: (product: MercadoProduct) => void;
   onClose: () => void;
 }
 
@@ -19,12 +20,16 @@ export default function BookCollectionModal({
   onAddCollectionToCart,
   onAddSingleVolumeToCart,
   onShare,
+  onEditProduct,
   onClose
 }: BookCollectionModalProps) {
   const volumes = product.bookCollectionItems || [];
-  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const hasGeneralCover = Boolean(product.image);
+  // -1 representa la Portada General de la colección; 0..N-1 representan cada tomo
+  const [activeIndex, setActiveIndex] = useState<number>(hasGeneralCover ? -1 : 0);
 
-  const activeVolume = volumes[activeIndex] || volumes[0];
+  const isViewingGeneral = activeIndex === -1 && hasGeneralCover;
+  const activeVolume = !isViewingGeneral ? (volumes[activeIndex] || volumes[0]) : null;
   const totalPages = volumes.reduce((acc, v) => acc + (v.pages || 0), 0);
   const sumIndividualPrices = product.allowIndividualVolumes
     ? volumes.reduce((acc, v) => acc + (v.individualPrice || 0), 0)
@@ -66,18 +71,48 @@ export default function BookCollectionModal({
               <span className="bcm-pill-single">📘 Venta por tomo disponible</span>
             )}
           </div>
-          <button type="button" className="bcm-close-btn" onClick={onClose} aria-label="Cerrar colección">
-            ✕
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {onEditProduct && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEffects.playClick();
+                  onEditProduct(product);
+                }}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  border: '1px solid #fdba74',
+                  background: '#fff7ed',
+                  color: '#c2410c',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
+                title="Editar información de esta colección"
+              >
+                ✏️ Editar
+              </button>
+            )}
+            <button type="button" className="bcm-close-btn" onClick={onClose} aria-label="Cerrar colección">
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Cuerpo editorial 2 columnas */}
         <div className="bcm-body">
-          {/* ZONA IZQUIERDA: Escenario Editorial + Estantería de 1 a 5 tomos */}
+          {/* ZONA IZQUIERDA: Escenario Editorial + Estantería de Portada General y 1 a 5 tomos */}
           <div className="bcm-stage-col">
             <div className="bcm-book-stage">
-              <div className="bcm-book-frame">
-                {activeVolume?.image || product.image ? (
+              <div className={`bcm-book-frame ${isViewingGeneral ? 'is-general-cover' : ''}`}>
+                {isViewingGeneral && product.image ? (
+                  <img
+                    src={product.image}
+                    alt={product.title}
+                    className="bcm-book-cover-img is-general"
+                  />
+                ) : activeVolume?.image || product.image ? (
                   <img
                     src={activeVolume?.image || product.image}
                     alt={activeVolume?.title || product.title}
@@ -93,19 +128,41 @@ export default function BookCollectionModal({
               </div>
 
               <div className="bcm-stage-caption">
-                <strong>Tomo {activeIndex + 1} de {volumes.length}</strong>
-                {activeVolume?.pages ? <span> · {activeVolume.pages} páginas</span> : null}
+                {isViewingGeneral ? (
+                  <strong>✨ Portada General de la Colección ({volumes.length} {volumes.length === 1 ? 'tomo' : 'tomos'})</strong>
+                ) : (
+                  <>
+                    <strong>Tomo {activeIndex + 1} de {volumes.length}</strong>
+                    {activeVolume?.pages ? <span> · {activeVolume.pages} páginas</span> : null}
+                  </>
+                )}
               </div>
             </div>
 
-            {/* Estantería interactiva de tomos */}
-            {volumes.length > 0 && (
+            {/* Estantería interactiva: Portada General + Tomos */}
+            {(hasGeneralCover || volumes.length > 0) && (
               <div className="bcm-shelf-wrap">
                 <div className="bcm-shelf-header">
-                  <span>Explora los tomos incluidos ({volumes.length})</span>
+                  <span>Portada y tomos incluidos ({volumes.length})</span>
                   <small>Toca un libro para ver su sinopsis</small>
                 </div>
                 <div className="bcm-shelf-row">
+                  {hasGeneralCover && (
+                    <button
+                      type="button"
+                      className={`bcm-shelf-item ${isViewingGeneral ? 'active' : ''}`}
+                      onClick={() => {
+                        soundEffects.playClick();
+                        setActiveIndex(-1);
+                      }}
+                    >
+                      <div className="bcm-shelf-thumb">
+                        <img src={product.image} alt="Portada general" />
+                        <span className="bcm-shelf-num" style={{ background: '#f97316' }}>★</span>
+                      </div>
+                      <span className="bcm-shelf-title">General</span>
+                    </button>
+                  )}
                   {volumes.map((vol, idx) => {
                     const isCurrent = idx === activeIndex;
                     return (

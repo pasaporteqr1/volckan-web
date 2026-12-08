@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import StoreTopBar from '../components/StoreTopBar';
 import { useStoreConfig } from '../context/StoreConfigContext';
+import { useAuth, isAuthorizedAdmin } from '../context/AuthContext';
 import { 
   DEFAULT_MERCADO_PRODUCTS,
   DEFAULT_BOOK_COLLECTIONS,
@@ -36,6 +37,21 @@ const CART_STORAGE_KEY = 'mercado_cart_v1';
 
 export default function StorePage() {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const canEditProducts = useMemo(() => {
+    try {
+      return Boolean(isAuthorizedAdmin(currentUser?.email) || localStorage.getItem('volckan_admin_mode') === '1');
+    } catch {
+      return Boolean(isAuthorizedAdmin(currentUser?.email));
+    }
+  }, [currentUser]);
+
+  const handleEditProductFromSheet = (prod: MercadoProduct) => {
+    soundEffects.playClick();
+    setSelectedProduct(null);
+    navigate(`/admin?edit=${encodeURIComponent(prod.id)}`);
+  };
+
   const { 
     products: rawProducts, 
     collections: allCollections, 
@@ -1311,57 +1327,124 @@ export default function StorePage() {
                           title={`Ver detalle de ${product.title}`}
                         >
                           {product.isBookCollection && product.bookCollectionItems && product.bookCollectionItems.length > 0 ? (
-                            <div style={{
-                              width: '100%',
-                              height: '100%',
-                              background: 'linear-gradient(180deg, #faf8f5 0%, #f1ede4 100%)',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '10px',
-                              padding: '14px 10px',
-                              boxSizing: 'border-box'
-                            }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%' }}>
-                                {product.bookCollectionItems.slice(0, 5).map((vol, idx) => (
-                                  <div
-                                    key={vol.id || idx}
-                                    style={{
-                                      width: product.bookCollectionItems!.length <= 3 ? '58px' : '42px',
-                                      aspectRatio: '2 / 3',
-                                      borderRadius: '4px 6px 6px 4px',
-                                      overflow: 'hidden',
-                                      background: '#fef3c7',
-                                      border: '1px solid #e2e8f0',
-                                      boxShadow: '-3px 6px 12px rgba(15, 23, 42, 0.16)',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      flexShrink: 0
-                                    }}
-                                  >
-                                    {vol.image ? (
-                                      <img src={vol.image} alt={vol.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
-                                    ) : (
-                                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#92400e' }}>T{idx + 1}</span>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                              <span style={{
-                                fontSize: '0.7rem',
-                                fontWeight: 800,
-                                color: '#92400e',
-                                background: '#fef3c7',
-                                border: '1px solid #fcd34d',
-                                padding: '2px 10px',
-                                borderRadius: '999px'
+                            product.image ? (
+                              <div style={{
+                                width: '100%',
+                                height: '100%',
+                                position: 'relative',
+                                background: '#faf8f5',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                overflow: 'hidden'
                               }}>
-                                📚 Colección · {product.bookCollectionItems.length} {product.bookCollectionItems.length === 1 ? 'libro' : 'libros'}
-                                {product.allowIndividualVolumes ? ' · + Tomos sueltos' : ''}
-                              </span>
-                            </div>
+                                <img
+                                  src={product.image}
+                                  alt={product.title}
+                                  className="card-product-img"
+                                  style={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'cover' }}
+                                  loading="lazy"
+                                />
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '6px',
+                                  padding: '6px 8px',
+                                  background: 'rgba(255, 255, 255, 0.96)',
+                                  borderTop: '1px solid #ede9e0'
+                                }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                    {product.bookCollectionItems.slice(0, 5).map((vol, idx) => (
+                                      <div
+                                        key={vol.id || idx}
+                                        style={{
+                                          width: '22px',
+                                          height: '30px',
+                                          borderRadius: '3px',
+                                          overflow: 'hidden',
+                                          background: '#fef3c7',
+                                          border: '1px solid #e2e8f0',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          flexShrink: 0
+                                        }}
+                                      >
+                                        {vol.image ? (
+                                          <img src={vol.image} alt={vol.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                                        ) : (
+                                          <span style={{ fontSize: '0.55rem', fontWeight: 800, color: '#92400e' }}>{idx + 1}</span>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <span style={{
+                                    fontSize: '0.66rem',
+                                    fontWeight: 800,
+                                    color: '#92400e',
+                                    background: '#fef3c7',
+                                    border: '1px solid #fcd34d',
+                                    padding: '2px 7px',
+                                    borderRadius: '999px',
+                                    whiteSpace: 'nowrap'
+                                  }}>
+                                    📚 {product.bookCollectionItems.length} tomos
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div style={{
+                                width: '100%',
+                                height: '100%',
+                                background: 'linear-gradient(180deg, #faf8f5 0%, #f1ede4 100%)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '10px',
+                                padding: '14px 10px',
+                                boxSizing: 'border-box'
+                              }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%' }}>
+                                  {product.bookCollectionItems.slice(0, 5).map((vol, idx) => (
+                                    <div
+                                      key={vol.id || idx}
+                                      style={{
+                                        width: product.bookCollectionItems!.length <= 3 ? '58px' : '42px',
+                                        aspectRatio: '2 / 3',
+                                        borderRadius: '4px 6px 6px 4px',
+                                        overflow: 'hidden',
+                                        background: '#fef3c7',
+                                        border: '1px solid #e2e8f0',
+                                        boxShadow: '-3px 6px 12px rgba(15, 23, 42, 0.16)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        flexShrink: 0
+                                      }}
+                                    >
+                                      {vol.image ? (
+                                        <img src={vol.image} alt={vol.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                                      ) : (
+                                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#92400e' }}>T{idx + 1}</span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                                <span style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  color: '#92400e',
+                                  background: '#fef3c7',
+                                  border: '1px solid #fcd34d',
+                                  padding: '2px 10px',
+                                  borderRadius: '999px'
+                                }}>
+                                  📚 Colección · {product.bookCollectionItems.length} {product.bookCollectionItems.length === 1 ? 'libro' : 'libros'}
+                                  {product.allowIndividualVolumes ? ' · + Tomos sueltos' : ''}
+                                </span>
+                              </div>
+                            )
                           ) : product.image ? (
                             <img src={product.image} alt={product.title} className="card-product-img" loading="lazy" />
                           ) : (
@@ -1773,6 +1856,7 @@ export default function StorePage() {
           onAddCollectionToCart={(prod) => handleAddToCart(prod, 1)}
           onAddSingleVolumeToCart={handleAddSingleVolumeToCart}
           onShare={handleOpenShareProduct}
+          onEditProduct={canEditProducts ? handleEditProductFromSheet : undefined}
           onClose={() => setSelectedProduct(null)}
         />
       )}
@@ -1796,6 +1880,25 @@ export default function StorePage() {
                 Mercado &gt; {selectedProduct.categoryLabel} &gt; {selectedProduct.title}
               </span>
               <div className="modal-header-actions">
+                {canEditProducts && (
+                  <button
+                    type="button"
+                    onClick={() => handleEditProductFromSheet(selectedProduct)}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      border: '1px solid #fdba74',
+                      background: '#fff7ed',
+                      color: '#c2410c',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                    title="Editar la información de este producto"
+                  >
+                    ✏️ Editar
+                  </button>
+                )}
                 <button
                   type="button"
                   className="modal-share-quick-btn"
