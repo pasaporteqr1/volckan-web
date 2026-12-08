@@ -280,9 +280,8 @@ export default function AdminStorePage() {
   // Modal opcional para vincular credenciales de Google
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-  // Panel vertical emergente (Drawer) para Categorías y Ajustes de Tienda
-  const [isSettingsDrawerOpen, setIsSettingsDrawerOpen] = useState(false);
-  const [drawerActiveTab, setDrawerActiveTab] = useState<'categorias' | 'general' | 'pagos'>('categorias');
+  // Modal compacto para configuraciones globales (Anuncio/WhatsApp y Pasarela de Pago) desde el menú Panel
+  const [quickConfigModal, setQuickConfigModal] = useState<'general' | 'pagos' | null>(null);
 
   // Subpestaña activa (Productos vs Colecciones vs Carnets vs Pedidos) con persistencia en recarga
   const [adminSubTab, setAdminSubTab] = useState<'productos' | 'colecciones' | 'carnets' | 'pedidos'>(() => {
@@ -302,17 +301,15 @@ export default function AdminStorePage() {
     return 'productos';
   });
 
-  // Si la URL traía ?subtab=departamentos o ?subtab=configuracion, abrir el drawer vertical directamente
+  // Si la URL traía ?subtab=configuracion o ?subtab=ajustes, abrir el modal de configuración general
   useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const subtab = urlParams.get('subtab');
-      if (subtab === 'departamentos') {
-        setDrawerActiveTab('categorias');
-        setIsSettingsDrawerOpen(true);
-      } else if (subtab === 'configuracion' || subtab === 'ajustes') {
-        setDrawerActiveTab('general');
-        setIsSettingsDrawerOpen(true);
+      if (subtab === 'configuracion' || subtab === 'ajustes') {
+        setQuickConfigModal('general');
+      } else if (subtab === 'pagos') {
+        setQuickConfigModal('pagos');
       }
     } catch {}
   }, []);
@@ -726,20 +723,19 @@ export default function AdminStorePage() {
     }
   }, [searchParams, products, setSearchParams]);
 
-  // Abrir modal de nuevo producto (preselecciona la categoría activa y su tipo de producto)
-  const handleOpenNew = () => {
+  // Abrir modal de nuevo producto (preselecciona la categoría indicada o activa y su tipo de producto)
+  const handleOpenNew = (targetCategoryId?: string) => {
     soundEffects.playClick();
     const baseProd = createEmptyProduct();
-    const activeDept = selectedCategory !== 'todos'
-      ? departments.find(d => d.id === selectedCategory)
-      : departments[0];
+    const effectiveCatId = targetCategoryId || (selectedCategory !== 'todos' ? selectedCategory : departments[0]?.id);
+    const activeDept = departments.find(d => d.id === effectiveCatId) || departments[0];
     if (activeDept) {
       const inferredType = inferProductTypeFromCategory(activeDept) || 'fisico';
       baseProd.category = activeDept.id;
       baseProd.categoryLabel = activeDept.label;
       baseProd.productType = inferredType;
       baseProd.icon = PRODUCT_TYPE_META[inferredType].emoji;
-      if (selectedSubcategory) {
+      if (!targetCategoryId && selectedSubcategory) {
         baseProd.subcategory = selectedSubcategory;
       }
     }
@@ -822,14 +818,6 @@ export default function AdminStorePage() {
     }
   };
 
-  // Vaciar todo el catálogo para iniciar limpio
-  const handleClearAllProducts = () => {
-    if (window.confirm('¿Deseas vaciar todos los productos del catálogo? Se dejará la tienda en 0 productos para que puedas subir los productos oficiales reales. (Podrás restaurar el catálogo base de ejemplo en cualquier momento).')) {
-      soundEffects.playClick();
-      commitProducts([]);
-    }
-  };
-
   // Reordenar producto de forma segura buscando el id en el catálogo maestro
   const handleMoveProduct = (productId: string, direction: -1 | 1) => {
     soundEffects.playClick();
@@ -908,15 +896,6 @@ export default function AdminStorePage() {
       soundEffects.playClick();
       commitCollections(collections.filter(c => c.id !== colId));
       commitProducts(products.filter(p => p.id !== `bundle-${colId}`));
-    }
-  };
-
-  // Vaciar colecciones
-  const handleClearAllCollections = () => {
-    if (window.confirm('¿Deseas vaciar todas las colecciones? Podrás crearlas de nuevo cuando lo requieras.')) {
-      soundEffects.playClick();
-      commitCollections([]);
-      commitProducts(products.filter(p => !p.id.startsWith('bundle-col-')));
     }
   };
 
@@ -1194,9 +1173,21 @@ export default function AdminStorePage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#0f172a' }}>
-      <StoreTopBar slogan="Modo Editor en Vivo · volckan.mercado" />
-      <div className="admin-mercado-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '20px clamp(16px, 2.5vw, 36px) 60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas, #f8fafc)', color: '#0f172a' }}>
+      <StoreTopBar
+        slogan="Modo Editor en Vivo · volckan.mercado"
+        adminMenu={{
+          userEmail: currentUser?.email || null,
+          onLogout: async () => {
+            try { localStorage.removeItem('volckan_admin_mode'); } catch {}
+            await logout();
+          },
+          onOpenAuth: () => setIsAuthModalOpen(true),
+          onOpenAnnouncementConfig: () => setQuickConfigModal('general'),
+          onOpenPaymentsConfig: () => setQuickConfigModal('pagos'),
+        }}
+      />
+      <div className="admin-mercado-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '14px clamp(16px, 2.5vw, 32px) 60px' }}>
       {restoredDraftNotice && (
         <div style={{
           background: '#ecfdf5',
@@ -1215,7 +1206,7 @@ export default function AdminStorePage() {
             <span style={{ fontSize: '1.4rem' }}>🛡️</span>
             <div>
               <strong style={{ display: 'block', color: '#047857', fontSize: '0.92rem' }}>Información Conservada Exitosamente</strong>
-              <span style={{ fontSize: '0.84rem', color: '#065f46' }}>{restoredDraftNotice} Haz clic en <strong>"💾 Guardar Cambios"</strong> para asegurarla en la nube.</span>
+              <span style={{ fontSize: '0.84rem', color: '#065f46' }}>{restoredDraftNotice} Todos tus cambios se guardan automáticamente en la nube.</span>
             </div>
           </div>
           <button
@@ -1229,247 +1220,92 @@ export default function AdminStorePage() {
         </div>
       )}
 
-      {/* 1. Header y Acciones Principales */}
-      <div className="admin-mercado-header">
-        <div className="admin-mercado-title-group">
-          <div className="admin-mercado-icon-wrap">
+      {/* 1. Barra Compacta de Modo Editor + Sub-Pestañas Integradas */}
+      <div className="admin-editor-compact-bar">
+        <div className="admin-editor-bar-left">
+          <h3 className="admin-editor-bar-title">
             <span>🛍️</span>
-          </div>
-          <div className="admin-mercado-heading">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ margin: 0 }}>volckan.mercado · Modo Editor</h3>
-              <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 700, background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', padding: '2px 8px', borderRadius: '6px' }}>
-                ✏️ VISTA EDITABLE
-              </span>
-            </div>
-            <p>
-              Edita en vivo productos, categorías, suites, pedidos y el servicio de carnets con la misma vista de tu tienda.
-            </p>
-          </div>
+            <span>volckan.mercado</span>
+          </h3>
+          <span className={`admin-autosave-pill ${saving ? 'saving' : ''}`}>
+            {saving ? '⏳ Guardando…' : '☁️ Guardado automático'}
+          </span>
         </div>
 
-        <div className="admin-mercado-top-actions">
+        <div className="admin-tienda-subtabs-nav compact">
           <button
             type="button"
-            className="btn-mercado-store-return"
+            className={`admin-tienda-subtab-btn ${adminSubTab === 'productos' ? 'active' : ''}`}
             onClick={() => {
               soundEffects.playClick();
-              navigate('/');
-            }}
-            title="Regresar a la tienda en línea"
-            style={{
-              padding: '0.55rem 0.95rem',
-              borderRadius: '10px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#0f172a',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.86rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem'
+              setAdminSubTab('productos');
             }}
           >
-            👁️ Ver como Cliente
+            <span className="subtab-icon">📚</span>
+            <span>Productos</span>
+            <span className="subtab-count-badge">{products.length}</span>
           </button>
-
-          {currentUser ? (
-            <button
-              type="button"
-              className="btn-mercado-logout"
-              onClick={async () => {
-                soundEffects.playClick();
-                try { localStorage.removeItem('volckan_admin_mode'); } catch {}
-                await logout();
-              }}
-              title={`Cerrar sesión de administrador (${currentUser?.email || ''})`}
-              style={{
-                padding: '0.55rem 0.95rem',
-                borderRadius: '10px',
-                border: '1px solid #fecaca',
-                background: '#fef2f2',
-                color: '#b91c1c',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '0.86rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem'
-              }}
-            >
-              🚪 Salir ({currentUser?.email?.split('@')[0]})
-            </button>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                background: '#ecfdf5',
-                border: '1px solid #a7f3d0',
-                color: '#047857',
-                fontSize: '0.82rem',
-                fontWeight: 700
-              }}>
-                👑 Modo Administrador Activo
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  soundEffects.playClick();
-                  setIsAuthModalOpen(true);
-                }}
-                title="Vincular sesión con Google o Firebase"
-                style={{
-                  padding: '0.55rem 0.85rem',
-                  borderRadius: '8px',
-                  border: '1px solid #bae6fd',
-                  background: '#f0f9ff',
-                  color: '#0369a1',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: '0.82rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem'
-                }}
-              >
-                🔐 Conectar Google
-              </button>
-            </div>
-          )}
-
           <button
             type="button"
-            className="btn-mercado-settings-drawer"
+            className={`admin-tienda-subtab-btn ${adminSubTab === 'colecciones' ? 'active' : ''}`}
             onClick={() => {
               soundEffects.playClick();
-              setIsSettingsDrawerOpen(true);
+              setAdminSubTab('colecciones');
             }}
-            title="Abrir panel vertical de categorías y configuraciones"
           >
-            <span>⚙️ Ajustes & Categorías</span>
-            <span className="drawer-pill-badge">{departments.length}</span>
+            <span className="subtab-icon">📦</span>
+            <span>Suites</span>
+            <span className="subtab-count-badge">{collections.length}</span>
           </button>
-
-          <button 
-            type="button" 
-            className="btn-mercado-save"
-            onClick={handleSaveAll}
-            disabled={saving}
-            title="Guardar todos los cambios en Firestore y Caché"
+          <button
+            type="button"
+            className={`admin-tienda-subtab-btn ${adminSubTab === 'carnets' ? 'active' : ''}`}
+            onClick={() => {
+              soundEffects.playClick();
+              setAdminSubTab('carnets');
+            }}
           >
-            {saving ? '⏳ Guardando en Nube...' : '💾 Guardar Cambios'}
+            <span className="subtab-icon">🪪</span>
+            <span>Carnets</span>
+            <span className="subtab-count-badge" style={{ background: '#f97316' }}>{carnetSubmissions.length}</span>
           </button>
-
-          {adminSubTab === 'carnets' ? (
-            <button
-              type="button"
-              className="btn-mercado-primary"
-              onClick={() => window.open(window.location.origin + window.location.pathname.replace(/\/(admin|panel)\/?$/, '') + '#/carnet', '_blank')}
-              title="Abrir formulario público de carnets en una nueva pestaña"
-            >
-              👁️ Abrir Formulario en Vivo ↗
-            </button>
-          ) : adminSubTab === 'colecciones' ? (
-            <>
-              {collections.length > 0 && (
-                <button 
-                  type="button" 
-                  className="btn-mercado-clear"
-                  onClick={handleClearAllCollections}
-                  title="Vaciar todas las suites"
-                >
-                  🗑️ Vaciar Suites
-                </button>
-              )}
-              <button 
-                type="button" 
-                className="btn-mercado-primary"
-                onClick={handleOpenNewCollection}
-                title="Crear una nueva suite o paquete comercial"
-              >
-                ＋ Nueva Suite / Paquete
-              </button>
-            </>
-          ) : (
-            <>
-              {products.length > 0 && (
-                <button 
-                  type="button" 
-                  className="btn-mercado-clear"
-                  onClick={handleClearAllProducts}
-                  title="Vaciar todo el catálogo para empezar en 0"
-                >
-                  🗑️ Vaciar Catálogo
-                </button>
-              )}
-              <button 
-                type="button" 
-                className="btn-mercado-primary"
-                onClick={handleOpenNew}
-                title="Crear un nuevo producto"
-              >
-                ＋ Nuevo Producto
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            className={`admin-tienda-subtab-btn ${adminSubTab === 'pedidos' ? 'active' : ''}`}
+            onClick={() => {
+              soundEffects.playClick();
+              setAdminSubTab('pedidos');
+            }}
+          >
+            <span className="subtab-icon">📑</span>
+            <span>Pedidos</span>
+            <span className="subtab-count-badge" style={{ background: '#10b981' }}>{orders.length}</span>
+          </button>
         </div>
-      </div>
 
-      {/* 2. Sub-Pestañas Principales del Panel */}
-      <div className="admin-tienda-subtabs-nav">
-        <button
-          type="button"
-          className={`admin-tienda-subtab-btn ${adminSubTab === 'productos' ? 'active' : ''}`}
-          onClick={() => {
-            soundEffects.playClick();
-            setAdminSubTab('productos');
-          }}
-        >
-          <span className="subtab-icon">📚</span>
-          <span>Productos Individuales</span>
-          <span className="subtab-count-badge">{products.length}</span>
-        </button>
-        <button
-          type="button"
-          className={`admin-tienda-subtab-btn ${adminSubTab === 'colecciones' ? 'active' : ''}`}
-          onClick={() => {
-            soundEffects.playClick();
-            setAdminSubTab('colecciones');
-          }}
-        >
-          <span className="subtab-icon">📦</span>
-          <span>Suites & Paquetes</span>
-          <span className="subtab-count-badge">{collections.length}</span>
-        </button>
-        <button
-          type="button"
-          className={`admin-tienda-subtab-btn ${adminSubTab === 'carnets' ? 'active' : ''}`}
-          onClick={() => {
-            soundEffects.playClick();
-            setAdminSubTab('carnets');
-          }}
-        >
-          <span className="subtab-icon">🪪</span>
-          <span>Configuración de Carnets</span>
-          <span className="subtab-count-badge" style={{ background: '#f97316' }}>{carnetSubmissions.length}</span>
-        </button>
-        <button
-          type="button"
-          className={`admin-tienda-subtab-btn ${adminSubTab === 'pedidos' ? 'active' : ''}`}
-          onClick={() => {
-            soundEffects.playClick();
-            setAdminSubTab('pedidos');
-          }}
-        >
-          <span className="subtab-icon">📑</span>
-          <span>Pedidos & Cotizaciones</span>
-          <span className="subtab-count-badge" style={{ background: '#10b981' }}>{orders.length}</span>
-        </button>
+        {adminSubTab === 'carnets' && (
+          <button
+            type="button"
+            className="btn-mercado-primary"
+            style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+            onClick={() => window.open(window.location.origin + window.location.pathname.replace(/\/(admin|panel)\/?$/, '') + '#/carnet', '_blank')}
+            title="Abrir formulario público de carnets en una nueva pestaña"
+          >
+            👁️ Formulario en Vivo ↗
+          </button>
+        )}
+
+        {adminSubTab === 'colecciones' && (
+          <button
+            type="button"
+            className="btn-mercado-primary"
+            style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+            onClick={handleOpenNewCollection}
+            title="Crear una nueva suite o paquete comercial"
+          >
+            ＋ Nueva Suite
+          </button>
+        )}
       </div>
 
       {adminSubTab === 'pedidos' ? (
@@ -1627,17 +1463,19 @@ export default function AdminStorePage() {
                 <span className="admin-sidebar-cat-count">{categoryCounts['todos'] || 0}</span>
               </button>
 
-              {departments.map(dept => {
+              {departments.map((dept, deptIdx) => {
                 const isSelected = selectedCategory === dept.id;
                 const count = categoryCounts[dept.id] || 0;
                 const subcats = getCategorySubcategories(dept);
                 const isExpanded = Boolean(expandedSidebarCats[dept.id]) || addingSubcatForDeptId === dept.id;
+                const canMoveUp = deptIdx > 0;
+                const canMoveDown = deptIdx < departments.length - 1;
 
                 return (
                   <div key={dept.id} className="admin-sidebar-cat-group">
                     <div
-                      className={`admin-sidebar-cat-row ${isSelected && !selectedSubcategory ? 'active' : ''}`}
-                      style={dept.hidden ? { opacity: 0.62 } : undefined}
+                      className={`admin-sidebar-cat-card ${isSelected && !selectedSubcategory ? 'active' : ''}`}
+                      style={dept.hidden ? { opacity: 0.65 } : undefined}
                     >
                       <button
                         type="button"
@@ -1654,7 +1492,7 @@ export default function AdminStorePage() {
                         <span className="admin-sidebar-cat-label">
                           {dept.label}
                           {dept.hidden && (
-                            <span style={{ marginLeft: '6px', fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
+                            <span style={{ marginLeft: '6px', fontSize: '0.64rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
                               Oculta
                             </span>
                           )}
@@ -1668,7 +1506,31 @@ export default function AdminStorePage() {
                         </span>
                       </button>
 
-                      <div className="admin-sidebar-row-actions">
+                      <div className="admin-sidebar-row-actions-bar">
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMoveDepartment(dept.id, -1);
+                          }}
+                          disabled={!canMoveUp}
+                          title="Subir posición de categoría"
+                        >
+                          ⬆️
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-sidebar-mini-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMoveDepartment(dept.id, 1);
+                          }}
+                          disabled={!canMoveDown}
+                          title="Bajar posición de categoría"
+                        >
+                          ⬇️
+                        </button>
                         <button
                           type="button"
                           className="admin-sidebar-mini-btn"
@@ -1694,7 +1556,7 @@ export default function AdminStorePage() {
                           }}
                           title={`Agregar subcategoría dentro de ${dept.label}`}
                         >
-                          ＋
+                          ＋ Sub
                         </button>
                         <button
                           type="button"
@@ -1827,8 +1689,46 @@ export default function AdminStorePage() {
             </div>
           </aside>
 
-          {/* COLUMNA DERECHA: Buscador y Grilla Editable de Productos */}
+          {/* COLUMNA DERECHA: Cabecera Contextual de Categoría + Buscador + Grilla Editable */}
           <div className="admin-editor-catalog-col">
+            {(() => {
+              const activeDeptObj = selectedCategory !== 'todos'
+                ? departments.find(d => d.id === selectedCategory)
+                : null;
+              return (
+                <div className="admin-category-context-header">
+                  <div className="admin-category-context-title-wrap">
+                    <span className="admin-category-context-icon">
+                      {activeDeptObj ? activeDeptObj.icon : '⚡'}
+                    </span>
+                    <div>
+                      <h4 className="admin-category-context-title">
+                        {activeDeptObj ? activeDeptObj.label : 'Todo el Catálogo'}
+                        {activeDeptObj?.hidden && (
+                          <span style={{ marginLeft: '8px', fontSize: '0.68rem', fontWeight: 800, padding: '2px 7px', borderRadius: '6px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', verticalAlign: 'middle' }}>
+                            OCULTA EN TIENDA
+                          </span>
+                        )}
+                      </h4>
+                      <span className="admin-category-context-count">
+                        {filteredProducts.length} {filteredProducts.length === 1 ? 'producto' : 'productos'}
+                        {selectedSubcategory ? ` · Subcategoría: ${selectedSubcategory}` : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-mercado-primary admin-context-add-btn"
+                    onClick={() => handleOpenNew(activeDeptObj?.id)}
+                    title={activeDeptObj ? `Crear nuevo producto en ${activeDeptObj.label}` : 'Crear un nuevo producto'}
+                  >
+                    {activeDeptObj ? `＋ Nuevo en ${activeDeptObj.label}` : '＋ Nuevo Producto'}
+                  </button>
+                </div>
+              );
+            })()}
+
             <div className="admin-mercado-filter-strip" style={{ marginBottom: '16px' }}>
               <div className="admin-mercado-search-bar">
                 <span style={{ fontSize: '1.1rem' }}>🔍</span>
@@ -2044,23 +1944,47 @@ export default function AdminStorePage() {
             <button 
               type="button" 
               className="btn-mercado-primary"
-              onClick={handleOpenNew}
+              onClick={() => handleOpenNew()}
             >
               ＋ Crear Primer Producto Real
             </button>
           </div>
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '16px', color: '#475569' }}>
-          <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}>🔍</span>
-          <p style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>No se encontraron productos con el filtro aplicado.</p>
-          <button 
-            className="btn-mercado-primary" 
-            style={{ marginTop: '12px' }}
-            onClick={() => { setSelectedCategory('todos'); setSelectedSubcategory(''); setSearchTerm(''); }}
-          >
-            Limpiar Filtros
-          </button>
+        <div style={{ textAlign: 'center', padding: '52px 20px', background: '#ffffff', border: '1px dashed #cbd5e1', borderRadius: '16px', color: '#475569' }}>
+          <span style={{ fontSize: '2.6rem', display: 'block', marginBottom: '10px' }}>
+            {selectedCategory !== 'todos' ? (departments.find(d => d.id === selectedCategory)?.icon || '📦') : '🔍'}
+          </span>
+          <p style={{ fontSize: '1.05rem', fontWeight: 750, color: '#0f172a', margin: '0 0 6px' }}>
+            {selectedCategory !== 'todos' && !searchTerm
+              ? `Aún no hay productos en "${departments.find(d => d.id === selectedCategory)?.label || selectedCategory}"`
+              : 'No se encontraron productos con el filtro aplicado.'}
+          </p>
+          <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '0 0 16px' }}>
+            {selectedCategory !== 'todos' && !searchTerm
+              ? 'Crea el primer producto directamente dentro de esta categoría.'
+              : 'Prueba con otro término de búsqueda o limpia los filtros activos.'}
+          </p>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+            {selectedCategory !== 'todos' && (
+              <button
+                type="button"
+                className="btn-mercado-primary"
+                onClick={() => handleOpenNew(selectedCategory)}
+              >
+                ＋ Crear producto en {departments.find(d => d.id === selectedCategory)?.label || 'esta categoría'}
+              </button>
+            )}
+            {(searchTerm || selectedSubcategory) && (
+              <button
+                type="button"
+                className="btn-mercado-secondary"
+                onClick={() => { setSelectedSubcategory(''); setSearchTerm(''); }}
+              >
+                Limpiar Filtros
+              </button>
+            )}
+          </div>
         </div>
       ) : null}
           </div>
@@ -2930,348 +2854,114 @@ export default function AdminStorePage() {
         </div>
       )}
       {/* ==============================================================
-          PANEL VERTICAL EMERGENTE (Ajustes de Tienda y Categorías)
+          MODAL COMPACTO DE CONFIGURACIÓN GLOBAL (Desde ⚙️ Panel)
           ============================================================== */}
-      {isSettingsDrawerOpen && (
-        <div 
-          className="admin-settings-drawer-overlay animate-fade-in"
-          onClick={() => setIsSettingsDrawerOpen(false)}
-        >
-          <div 
-            className="admin-settings-drawer"
+      {quickConfigModal && createPortal(
+        <div className="admin-modal-overlay animate-fade-in">
+          <div
+            className="admin-mercado-modal animate-scale-up"
+            style={{ maxWidth: "540px" }}
             onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Panel de Ajustes y Categorías"
           >
-            {/* Header del Panel Lateral */}
-            <div className="admin-drawer-header">
-              <div className="admin-drawer-title-group">
-                <div className="admin-drawer-icon-wrap">
-                  <span>⚙️</span>
-                </div>
+            <div className="admin-modal-header">
+              <div className="admin-modal-title-wrap">
+                <span className="modal-title-icon">{quickConfigModal === "general" ? "📢" : "💳"}</span>
                 <div>
-                  <h3 className="admin-drawer-title">Configuración & Categorías</h3>
-                  <p className="admin-drawer-subtitle">Departamentos, avisos generales y pasarela de pago</p>
+                  <h3 className="admin-modal-title">
+                    {quickConfigModal === "general" ? "Anuncio Superior y WhatsApp" : "Pasarela de Pago (Recurrente)"}
+                  </h3>
+                  <span className="admin-modal-subtitle">
+                    {quickConfigModal === "general"
+                      ? "Personaliza el cintillo promocional y el canal oficial de pedidos"
+                      : "Configura las llaves API para cobros con tarjeta y ACH"}
+                  </span>
                 </div>
               </div>
-              <button 
-                type="button" 
-                className="admin-drawer-close-btn"
-                onClick={() => setIsSettingsDrawerOpen(false)}
-                title="Cerrar panel lateral"
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setQuickConfigModal(null)}
+                title="Cerrar"
               >
                 ✕
               </button>
             </div>
 
-            {/* Pestañas internas del Drawer */}
-            <div className="admin-drawer-tabs">
-              <button
-                type="button"
-                className={`admin-drawer-tab-btn ${drawerActiveTab === 'categorias' ? 'active' : ''}`}
-                onClick={() => {
-                  soundEffects.playClick();
-                  setDrawerActiveTab('categorias');
-                }}
-              >
-                <span>🗂️ Categorías</span>
-                <span className="drawer-tab-count">{departments.length}</span>
-              </button>
-              <button
-                type="button"
-                className={`admin-drawer-tab-btn ${drawerActiveTab === 'general' ? 'active' : ''}`}
-                onClick={() => {
-                  soundEffects.playClick();
-                  setDrawerActiveTab('general');
-                }}
-              >
-                <span>📢 Anuncios & WhatsApp</span>
-              </button>
-              <button
-                type="button"
-                className={`admin-drawer-tab-btn ${drawerActiveTab === 'pagos' ? 'active' : ''}`}
-                onClick={() => {
-                  soundEffects.playClick();
-                  setDrawerActiveTab('pagos');
-                }}
-              >
-                <span>💳 Pagos Recurrente</span>
-              </button>
-            </div>
-
-            {/* Contenido scrollable del Drawer */}
-            <div className="admin-drawer-body">
-              {drawerActiveTab === 'categorias' && (
-                <div className="drawer-config-section">
-                  <div className="drawer-categories-toolbar">
-                    <div>
-                      <h4 className="drawer-config-title">
-                        <span>🗂️</span> Departamentos del Catálogo
-                      </h4>
-                      <p className="drawer-config-desc">
-                        Organiza o crea nuevas categorías de productos para el catálogo y menú.
-                      </p>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn-mercado-secondary"
-                        onClick={handleRestoreDefaultDepartments}
-                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                        title="Restaurar departamentos base"
-                      >
-                        ♻️ Base
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-mercado-primary"
-                        onClick={handleOpenNewDepartment}
-                        style={{ padding: '6px 14px', fontSize: '0.82rem' }}
-                      >
-                        ＋ Nueva
-                      </button>
-                    </div>
-                  </div>
-
-                  {departments.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '30px 10px', color: '#94a3b8' }}>
-                      <span style={{ fontSize: '2rem', display: 'block', marginBottom: '8px' }}>🗂️</span>
-                      <p style={{ margin: 0, fontSize: '0.88rem' }}>Sin categorías configuradas.</p>
-                      <button
-                        type="button"
-                        className="btn-mercado-primary"
-                        onClick={handleOpenNewDepartment}
-                        style={{ marginTop: '12px' }}
-                      >
-                        Crear Primer Departamento
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="drawer-categories-list">
-                      {departments.map((dept, idx) => {
-                        const count = products.filter(p => p.category === dept.id).length;
-                        const canMoveUp = idx > 0;
-                        const canMoveDown = idx < departments.length - 1;
-
-                        return (
-                          <div
-                            key={dept.id}
-                            className="drawer-dept-card"
-                            style={dept.hidden ? { opacity: 0.68, borderColor: '#fecaca', background: '#fffbfb' } : undefined}
-                          >
-                            <div className="drawer-dept-info">
-                              <div className="drawer-dept-icon">
-                                <span>{dept.icon}</span>
-                              </div>
-                              <div className="drawer-dept-texts">
-                                <div className="drawer-dept-title-row">
-                                  <h5 className="drawer-dept-title">{dept.label}</h5>
-                                  <span style={{
-                                    fontSize: '0.7rem',
-                                    color: '#38bdf8',
-                                    background: 'rgba(56, 189, 248, 0.15)',
-                                    padding: '1px 5px',
-                                    borderRadius: '4px',
-                                    fontWeight: 700
-                                  }}>
-                                    #{idx + 1}
-                                  </span>
-                                  {dept.hidden && (
-                                    <span style={{
-                                      fontSize: '0.68rem',
-                                      color: '#dc2626',
-                                      background: '#fef2f2',
-                                      border: '1px solid #fecaca',
-                                      padding: '1px 6px',
-                                      borderRadius: '4px',
-                                      fontWeight: 800,
-                                      textTransform: 'uppercase'
-                                    }}>
-                                      Oculta
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="drawer-dept-meta">
-                                  <span>ID: {dept.id}</span>
-                                  <span>•</span>
-                                  <span style={{ color: count > 0 ? '#34d399' : '#94a3b8', fontWeight: 600 }}>
-                                    {count} {count === 1 ? 'producto' : 'productos'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="drawer-dept-actions">
-                              <button
-                                type="button"
-                                className="btn-card-icon"
-                                onClick={() => handleToggleDepartmentHidden(dept.id)}
-                                title={dept.hidden ? 'Mostrar categoría en la página pública' : 'Ocultar categoría de la página pública'}
-                                style={{
-                                  padding: '5px 8px',
-                                  fontSize: '0.78rem',
-                                  background: dept.hidden ? '#fef2f2' : undefined,
-                                  borderColor: dept.hidden ? '#fecaca' : undefined
-                                }}
-                              >
-                                {dept.hidden ? '🙈' : '👁️'}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-card-icon"
-                                onClick={() => handleMoveDepartment(dept.id, -1)}
-                                disabled={!canMoveUp}
-                                title="Subir orden"
-                                style={{ padding: '5px 8px', fontSize: '0.78rem' }}
-                              >
-                                ⬆️
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-card-icon"
-                                onClick={() => handleMoveDepartment(dept.id, 1)}
-                                disabled={!canMoveDown}
-                                title="Bajar orden"
-                                style={{ padding: '5px 8px', fontSize: '0.78rem' }}
-                              >
-                                ⬇️
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-card-icon"
-                                onClick={() => handleOpenEditDepartment(dept)}
-                                title="Editar categoría"
-                                style={{ padding: '5px 8px', fontSize: '0.78rem' }}
-                              >
-                                ✏️
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-card-icon danger"
-                                onClick={() => handlePromptDeleteDepartment(dept)}
-                                title="Eliminar categoría"
-                                style={{ padding: '5px 8px', fontSize: '0.78rem' }}
-                              >
-                                🗑️
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {drawerActiveTab === 'general' && (
-                <div className="drawer-config-section">
-                  <div>
-                    <h4 className="drawer-config-title">
-                      <span>📢</span> Anuncio Superior y Contacto
-                    </h4>
-                    <p className="drawer-config-desc">
-                      Personaliza el cintillo promocional y el canal de asesoría y pedidos.
-                    </p>
-                  </div>
-
+            <div className="admin-modal-body-scroll" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+              {quickConfigModal === "general" ? (
+                <>
                   <div className="mercado-input-group">
                     <label>Cintillo de Anuncio Superior (Promociones / Avisos)</label>
                     <textarea
                       rows={3}
-                      value={mercadoConfig.announcement || ''}
-                      onChange={(e) => updateMercadoConfig('announcement', e.target.value)}
-                      placeholder="Ej: Envíos a todo el país en 24-48 hrs · Descuentos por volumen para colegios y docentes"
+                      value={mercadoConfig.announcement || ""}
+                      onChange={(e) => updateMercadoConfig("announcement", e.target.value)}
+                      placeholder="Ej: Envíos a todo el país en 24-48 hrs · Descuentos por volumen"
                     />
                   </div>
-
                   <div className="mercado-input-group">
                     <label>WhatsApp Oficial de Pedidos (Código de país sin +)</label>
                     <input
                       type="text"
-                      value={mercadoConfig.whatsappPhone || ''}
-                      onChange={(e) => updateMercadoConfig('whatsappPhone', e.target.value)}
+                      value={mercadoConfig.whatsappPhone || ""}
+                      onChange={(e) => updateMercadoConfig("whatsappPhone", e.target.value)}
                       placeholder="Ej: 50246741239"
                     />
-                    <small style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '4px' }}>
-                      A este número se dirigirán los botones de "Comprar Ya en WhatsApp" del catálogo.
+                    <small style={{ color: "#64748b", fontSize: "0.76rem", marginTop: "4px" }}>
+                      A este número se dirigirán los botones de compra por WhatsApp del catálogo.
                     </small>
                   </div>
-                </div>
-              )}
-
-              {drawerActiveTab === 'pagos' && (
-                <div className="drawer-config-section">
-                  <div>
-                    <h4 className="drawer-config-title">
-                      <span>💳</span> Pasarela de Pago (Recurrente)
-                    </h4>
-                    <p className="drawer-config-desc">
-                      Configura las llaves API para cobro con tarjeta de crédito/débito y transferencias.
-                    </p>
-                  </div>
-
+                </>
+              ) : (
+                <>
                   <div className="mercado-input-group">
                     <label>Clave Secreta (X-SECRET-KEY)</label>
                     <input
                       type="password"
-                      value={mercadoConfig.recurrenteSecretKey || ''}
-                      onChange={(e) => updateMercadoConfig('recurrenteSecretKey', e.target.value)}
+                      value={mercadoConfig.recurrenteSecretKey || ""}
+                      onChange={(e) => updateMercadoConfig("recurrenteSecretKey", e.target.value)}
                       placeholder="Dejar en blanco para usar la clave Live predeterminada"
                     />
-                    <small style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '4px' }}>
+                    <small style={{ color: "#64748b", fontSize: "0.76rem", marginTop: "4px" }}>
                       Utilizada para crear los checkouts con tarjeta y ACH. Si está vacía, se utiliza automáticamente la llave Live activa.
                     </small>
                   </div>
-
                   <div className="mercado-input-group">
                     <label>Clave Pública / Test (Opcional)</label>
                     <input
                       type="text"
-                      value={mercadoConfig.recurrentePublicKey || ''}
-                      onChange={(e) => updateMercadoConfig('recurrentePublicKey', e.target.value)}
-                      placeholder="Ej: sk_test_..."
+                      value={mercadoConfig.recurrentePublicKey || ""}
+                      onChange={(e) => updateMercadoConfig("recurrentePublicKey", e.target.value)}
+                      placeholder="Ej: pk_live_..."
                     />
                   </div>
-
-                  <div style={{
-                    background: 'rgba(2, 132, 199, 0.1)',
-                    border: '1px solid rgba(2, 132, 199, 0.3)',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                    fontSize: '0.8rem',
-                    color: '#93c5fd',
-                    lineHeight: '1.4'
-                  }}>
-                    💡 Recurrente permite procesar pagos mediante tarjetas Visa/Mastercard y transferencias ACH en Guatemala.
-                  </div>
-                </div>
+                </>
               )}
             </div>
 
-            {/* Footer con Guardado */}
-            <div className="admin-drawer-footer">
+            <div className="admin-modal-footer">
               <button
                 type="button"
-                className="btn-drawer-close"
-                onClick={() => setIsSettingsDrawerOpen(false)}
+                className="btn-mercado-secondary"
+                onClick={() => setQuickConfigModal(null)}
               >
-                Cerrar
+                Cancelar
               </button>
               <button
                 type="button"
-                className="btn-drawer-save"
+                className="btn-mercado-primary"
                 onClick={async () => {
                   await handleSaveAll();
-                  setIsSettingsDrawerOpen(false);
+                  setQuickConfigModal(null);
                 }}
                 disabled={saving}
               >
-                {saving ? '⏳ Guardando...' : '💾 Guardar y Aplicar'}
+                {saving ? "⏳ Guardando…" : "💾 Guardar Configuración"}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Opcional de Autenticación con Google */}

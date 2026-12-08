@@ -2930,3 +2930,223 @@
 .pm-btn-save:hover {
   filter: brightness(1.05);
 }
+
+
+/* ==========================================================================
+   REDISEÑO COMPACTO DEL MODO EDITOR (Sin redundancias + CTA contextual)
+   ========================================================================== */
+.admin-editor-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.admin-editor-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-editor-bar-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 850;
+  color: var(--brand-navy, #182442);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: -0.01em;
+}
+
+.admin-autosave-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.admin-autosave-pill.saving {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.admin-tienda-subtabs-nav.compact {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-tienda-subtabs-nav.compact .admin-tienda-subtab-btn {
+  padding: 7px 12px !important;
+  font-size: 0.82rem !important;
+  border-radius: 10px !important;
+}
+
+.admin-tienda-subtabs-nav.compact .admin-tienda-subtab-btn.active {
+  background: var(--brand-navy, #182442) !important;
+  border-color: var(--brand-navy, #182442) !important;
+  color: #ffffff !important;
+}
+
+/* Tarjeta de categoría en barra lateral con controles ordenados en 2da fila */
+.admin-sidebar-cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 4px 6px 6px;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-sidebar-cat-card:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.admin-sidebar-cat-card.active {
+  border-color: var(--brand-navy, #182442);
+  background: var(--brand-navy-soft, #edf0f8);
+  box-shadow: 0 2px 8px rgba(24, 36, 66, 0.1);
+}
+
+.admin-sidebar-cat-card .admin-sidebar-cat-main-btn {
+  width: 100%;
+  padding: 6px 6px;
+  background: transparent;
+  border: none;
+  color: #0f172a;
+}
+
+.admin-sidebar-cat-card.active .admin-sidebar-cat-main-btn {
+  color: var(--brand-navy, #182442);
+  font-weight: 800;
+}
+
+.admin-sidebar-row-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 0;
+  border-top: 1px dashed #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.admin-sidebar-row-actions-bar .admin-sidebar-mini-btn {
+  padding: 3px 6px;
+  font-size: 0.72rem;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.admin-sidebar-row-actions-bar .admin-sidebar-mini-btn:hover:not(:disabled) {
+  background: var(--brand-navy-soft, #edf0f8);
+  border-color: var(--brand-navy-border, #c8d1e5);
+  color: var(--brand-navy, #182442);
+}
+
+.admin-sidebar-row-actions-bar .admin-sidebar-mini-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.admin-sidebar-row-actions-bar .admin-sidebar-mini-btn.add {
+  font-weight: 700;
+  color: var(--brand-navy, #182442);
+}
+
+.admin-sidebar-row-actions-bar .admin-sidebar-mini-btn.delete:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+/* Cabecera contextual de categoría activa sobre el catálogo */
+.admin-category-context-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.admin-category-context-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-category-context-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--brand-navy-soft, #edf0f8);
+  border: 1px solid var(--brand-navy-border, #c8d1e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.admin-category-context-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.admin-category-context-count {
+  font-size: 0.78rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.admin-context-add-btn {
+  background: linear-gradient(135deg, var(--cta-primary, #f97316) 0%, var(--cta-primary-hover, #ea580c) 100%) !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  padding: 9px 16px !important;
+  border-radius: 10px !important;
+  font-size: 0.86rem !important;
+  box-shadow: 0 4px 12px var(--cta-primary-shadow, rgba(249, 115, 22, 0.32)) !important;
+  white-space: nowrap;
+}
+
+.admin-context-add-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.42) !important;
+}
