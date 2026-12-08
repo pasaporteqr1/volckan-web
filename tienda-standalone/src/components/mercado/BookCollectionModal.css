@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BOOK COLLECTION MODAL - DISEÑO EDITORIAL BOUTIQUE (1 A 5 TOMOS)
+   BOOK COLLECTION MODAL - GALERÍA EDITORIAL CON ZOOM Y PANTALLA COMPLETA
    ========================================================================== */
 
 .bcm-overlay {
@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
   box-sizing: border-box;
 }
 
@@ -22,8 +22,8 @@
   border: 1px solid #e2e8f0;
   border-radius: 22px;
   width: 100%;
-  max-width: 980px;
-  max-height: calc(100vh - 32px);
+  max-width: 1120px;
+  max-height: calc(100vh - 28px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -35,7 +35,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 22px;
+  padding: 13px 22px;
   background: #faf8f5;
   border-bottom: 1px solid #ede9e0;
   flex-shrink: 0;
@@ -98,78 +98,211 @@
 
 .bcm-body {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   overflow-y: auto;
   flex: 1;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 880px) {
   .bcm-body {
     grid-template-columns: 1fr;
   }
 }
 
-/* ZONA IZQUIERDA: Escenario Papel + Estantería */
+/* ZONA IZQUIERDA: Escenario Amplio que explota las portadas */
 .bcm-stage-col {
   background: #faf8f5;
   border-right: 1px solid #ede9e0;
-  padding: 24px 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 880px) {
   .bcm-stage-col {
     border-right: none;
     border-bottom: 1px solid #ede9e0;
   }
 }
 
-.bcm-book-stage {
+.bcm-showcase-wrap {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-}
-
-.bcm-book-frame {
-  width: 210px;
-  aspect-ratio: 2 / 3;
-  border-radius: 4px 12px 12px 4px;
-  overflow: hidden;
-  background: #ffffff;
-  box-shadow:
-    -8px 14px 28px rgba(15, 23, 42, 0.18),
-    inset 6px 0 12px rgba(15, 23, 42, 0.08);
-  border: 1px solid #e2e8f0;
   position: relative;
 }
 
-.bcm-book-frame.is-general-cover {
+.bcm-zoom-viewport {
   width: 100%;
-  max-width: 310px;
-  aspect-ratio: 4 / 3;
-  border-radius: 14px;
+  height: 410px;
+  border-radius: 16px;
   background: #ffffff;
+  border: 1px solid #e7e2d8;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  box-sizing: border-box;
+  position: relative;
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
 }
 
-.bcm-book-cover-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+@media (max-width: 640px) {
+  .bcm-zoom-viewport {
+    height: 310px;
+  }
 }
 
-.bcm-book-cover-img.is-general {
+.bcm-zoom-viewport.is-zoomed {
+  cursor: grab;
+}
+
+.bcm-zoom-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.bcm-showcase-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+  transition: transform 0.14s ease-out;
+  will-change: transform;
+}
+
+.bcm-zoom-viewport.is-dragging .bcm-showcase-img {
+  transition: none;
+}
+
+.bcm-nav-arrow {
+  position: absolute;
+  top: 185px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.bcm-nav-arrow:hover {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+}
+
+.bcm-nav-arrow.left {
+  left: 10px;
+}
+
+.bcm-nav-arrow.right {
+  right: 10px;
+}
+
+.bcm-nav-arrow.lg {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  font-size: 1.7rem;
+}
+
+/* Barra de Zoom */
+.bcm-zoom-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bcm-zoom-group {
+  display: inline-flex;
+  align-items: center;
   background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 2px 4px;
+  gap: 2px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.bcm-zoom-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bcm-zoom-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.bcm-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bcm-zoom-level {
+  min-width: 52px;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+
+.bcm-fullscreen-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.bcm-fullscreen-btn:hover {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
 }
 
 .bcm-book-cover-fallback {
-  width: 100%;
-  height: 100%;
+  width: 220px;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px 12px 12px 6px;
   background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
   display: flex;
   flex-direction: column;
@@ -197,6 +330,7 @@
 .bcm-stage-caption {
   font-size: 0.8rem;
   color: #64748b;
+  text-align: center;
 }
 
 .bcm-stage-caption strong {
@@ -229,7 +363,7 @@
 
 .bcm-shelf-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 8px;
 }
 
@@ -260,18 +394,20 @@
 
 .bcm-shelf-thumb {
   width: 100%;
-  max-width: 58px;
-  aspect-ratio: 2 / 3;
-  border-radius: 5px;
+  height: 76px;
+  border-radius: 6px;
   overflow: hidden;
-  background: #f1f5f9;
+  background: #f8fafc;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .bcm-shelf-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -316,15 +452,15 @@
 
 /* ZONA DERECHA: Decisión y Compra */
 .bcm-info-col {
-  padding: 24px 24px 28px;
+  padding: 22px 22px 26px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .bcm-title {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.36rem;
   font-weight: 800;
   color: #0f172a;
   line-height: 1.25;
@@ -342,7 +478,7 @@
 
 .bcm-editorial-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 8px;
   padding: 10px 12px;
   background: #f8fafc;
@@ -592,4 +728,80 @@
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 600;
+}
+
+/* LIGHTBOX PANTALLA COMPLETA */
+.bcm-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+}
+
+.bcm-lightbox-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.bcm-lightbox-title {
+  color: #f8fafc;
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bcm-lightbox-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.bcm-lightbox-stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  touch-action: none;
+  user-select: none;
+  cursor: zoom-in;
+}
+
+.bcm-lightbox-stage.is-zoomed {
+  cursor: grab;
+}
+
+.bcm-lightbox-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.bcm-lightbox-img {
+  max-width: 92vw;
+  max-height: 82vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease-out;
+  will-change: transform;
+}
+
+.bcm-lightbox-stage.is-dragging .bcm-lightbox-img {
+  transition: none;
 }
