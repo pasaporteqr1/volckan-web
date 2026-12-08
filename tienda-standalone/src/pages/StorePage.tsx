@@ -1142,9 +1142,9 @@ export default function StorePage() {
                       gap: '5px',
                       padding: '6px 12px',
                       borderRadius: '999px',
-                      border: isActive ? '1.5px solid #f97316' : '1px solid #e2e8f0',
-                      background: isActive ? '#fff7ed' : '#ffffff',
-                      color: isActive ? '#c2410c' : '#334155',
+                      border: isActive ? '1.5px solid var(--brand-navy, #182442)' : '1px solid #cbd5e1',
+                      background: isActive ? 'var(--brand-navy, #182442)' : '#ffffff',
+                      color: isActive ? '#ffffff' : '#334155',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1521,7 +1521,7 @@ export default function StorePage() {
                               <button
                                 type="button"
                                 className="amazon-add-btn"
-                                style={{ background: '#0284c7', borderColor: '#0284c7' }}
+                                style={{ background: 'var(--brand-navy, #182442)', borderColor: 'var(--brand-navy, #182442)', boxShadow: '0 2px 8px rgba(24, 36, 66, 0.22)' }}
                                 onClick={() => {
                                   soundEffects.playClick();
                                   if (product.collectionId) {

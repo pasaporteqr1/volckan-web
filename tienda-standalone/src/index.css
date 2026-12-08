@@ -2,23 +2,42 @@
   --font-family-base: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-family-display: 'Outfit', system-ui, -apple-system, sans-serif;
 
-  /* Light Retail Palette (Fondo Blanco Volckan Store) */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8fafc;
-  --bg-surface: #f1f5f9;
+  /* Arquitectura Cromática 60-30-10 (Dinamismo Tecnológico / Retail Moderno) */
+  --surface-canvas: hsl(220, 20%, 98%);       /* 60% Base: lienzo neutro limpio */
+  --surface-card: #ffffff;                    /* 60% Base: tarjetas de producto nítidas */
+  --surface-editorial: hsl(40, 33%, 97%);     /* Toque editorial marfil para colecciones/libros */
+
+  --brand-navy: hsl(222, 47%, 18%);           /* 30% Marca: azul pizarra Volckan (#182442) */
+  --brand-navy-hover: hsl(222, 47%, 25%);     /* 30% Marca hover (#22335d) */
+  --brand-navy-soft: hsl(222, 47%, 95%);      /* 30% Marca tinte suave (#edf0f8) */
+  --brand-navy-border: hsl(222, 30%, 84%);    /* 30% Marca borde suave */
+
+  --cta-primary: hsl(24, 95%, 53%);           /* 10% Acento CTA (Von Restorff): naranja eléctrico (#f97316) */
+  --cta-primary-hover: hsl(21, 90%, 46%);     /* 10% Acento CTA hover (#df580c) */
+  --cta-primary-shadow: rgba(249, 115, 22, 0.34);
+
+  --trust-emerald: hsl(158, 64%, 38%);        /* Confianza / WhatsApp / Envío gratis / Pago seguro */
+  --trust-emerald-hover: hsl(158, 64%, 31%);
+  --urgency-crimson: hsl(350, 78%, 48%);      /* Solo descuentos y alertas de último stock */
+
+  /* Tokens legacy mapeados a la nueva arquitectura */
+  --bg-primary: var(--surface-canvas);
+  --bg-secondary: #f1f5f9;
+  --bg-surface: #e8edf5;
   --border-subtle: #e2e8f0;
-  --border-glow: rgba(2, 132, 199, 0.25);
+  --border-glow: rgba(24, 36, 66, 0.22);
 
-  --primary-color: #0284c7;
-  --primary-hover: #0369a1;
+  --primary-color: var(--brand-navy);
+  --primary-hover: var(--brand-navy-hover);
   --accent-amber: #f59e0b;
-  --accent-emerald: #10b981;
-  --accent-purple: #8b5cf6;
-  --accent-rose: #f43f5e;
+  --accent-emerald: var(--trust-emerald);
+  --accent-purple: #7c3aed;
+  --accent-rose: var(--urgency-crimson);
 
+  /* Accesibilidad y contraste reforzado para móvil */
   --text-main: #0f172a;
-  --text-muted: #475569;
-  --text-subtle: #64748b;
+  --text-muted: #334155;
+  --text-subtle: #475569;
 }
 
 *, *::before, *::after {

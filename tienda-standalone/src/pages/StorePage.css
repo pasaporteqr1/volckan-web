@@ -9,8 +9,8 @@
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
-  background-color: #ffffff; /* Fondo blanco retail limpio */
-  color: #0f1111; /* Texto estándar Amazon */
+  background-color: var(--surface-canvas, hsl(220, 20%, 98%)); /* 60% Base neutra para resaltar productos */
+  color: var(--text-main, #0f172a);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   padding-bottom: 60px;
   display: flex;
@@ -19,15 +19,15 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. CINTA INFORMATIVA SUPERIOR (MINIMALISTA Y CALMADA)
+   1. CINTA INFORMATIVA SUPERIOR (30% MARCA - AZUL PIZARRA VOLCKAN)
    -------------------------------------------------------------------------- */
 .mercado-clean-announcement-bar {
   width: 100%;
-  background: #f8fafc;
-  color: #334155;
-  padding: 7px clamp(16px, 2.5vw, 40px);
+  background: var(--brand-navy, hsl(222, 47%, 18%));
+  color: #f8fafc;
+  padding: 8px clamp(16px, 2.5vw, 40px);
   font-size: 0.8rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-sizing: border-box;
 }
 
@@ -43,9 +43,9 @@
 }
 
 .announcement-badge {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+  border: 1px solid rgba(253, 230, 138, 0.35);
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 0.72rem;
@@ -57,12 +57,12 @@
   flex: 1;
   min-width: 260px;
   text-align: center;
-  color: #475569;
+  color: #e2e8f0;
   font-weight: 500;
 }
 
 .announcement-link {
-  color: #0f172a;
+  color: #ffffff;
   text-decoration: none;
   font-size: 0.8rem;
   transition: color 0.15s ease;
@@ -72,11 +72,11 @@
 }
 
 .announcement-link:hover {
-  color: #0284c7;
+  color: #fdba74;
 }
 
 .announcement-link strong {
-  color: #047857;
+  color: #6ee7b7;
 }
 
 /* --------------------------------------------------------------------------
@@ -213,7 +213,7 @@
 }
 
 .amazon-search-submit-btn {
-  background: #0f172a;
+  background: var(--brand-navy, #182442);
   border: none;
   color: #ffffff;
   font-size: 1rem;
@@ -227,7 +227,7 @@
 }
 
 .amazon-search-submit-btn:hover {
-  background: #0284c7;
+  background: var(--brand-navy-hover, #22335d);
 }
 
 /* Botón de Carrito en Cabecera */
@@ -250,8 +250,8 @@
 }
 
 .amazon-cart-btn:hover {
-  border-color: #0284c7;
-  background: #f0f9ff;
+  border-color: var(--brand-navy, #182442);
+  background: var(--brand-navy-soft, #edf0f8);
 }
 
 .cart-icon-wrapper {
@@ -268,7 +268,7 @@
   position: absolute;
   top: -8px;
   right: -8px;
-  background: #0284c7;
+  background: var(--cta-primary, #f97316);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -278,7 +278,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
+  box-shadow: 0 2px 6px var(--cta-primary-shadow, rgba(249, 115, 22, 0.35));
 }
 
 .cart-btn-text {
@@ -289,7 +289,7 @@
 
 .cart-text-sub {
   font-size: 0.68rem;
-  color: #64748b;
+  color: var(--text-subtle, #475569);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -333,8 +333,8 @@
 }
 
 .btn-dept-dropdown-trigger {
-  background: #0f172a;
-  border: 1px solid #0f172a;
+  background: var(--brand-navy, #182442);
+  border: 1px solid var(--brand-navy, #182442);
   color: #ffffff;
   padding: 7px 14px;
   border-radius: 12px;
@@ -343,15 +343,15 @@
   gap: 10px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 6px rgba(24, 36, 66, 0.16);
   outline: none;
 }
 
 .btn-dept-dropdown-trigger:hover,
 .btn-dept-dropdown-trigger.active {
-  background: #0284c7;
-  border-color: #0284c7;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+  background: var(--brand-navy-hover, #22335d);
+  border-color: var(--brand-navy-hover, #22335d);
+  box-shadow: 0 4px 12px rgba(24, 36, 66, 0.26);
 }
 
 .dept-trigger-icon {
@@ -931,7 +931,7 @@
   margin: 0;
   font-size: 0.82rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--brand-navy, #182442);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   display: flex;
@@ -955,7 +955,7 @@
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  color: #475569;
+  color: var(--text-muted, #334155);
   font-size: 0.86rem;
   font-weight: 600;
   text-align: left;
@@ -963,15 +963,15 @@
 }
 
 .sidebar-vertical-cat-item:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--brand-navy-soft, #edf0f8);
+  color: var(--brand-navy, #182442);
 }
 
 .sidebar-vertical-cat-item.active {
-  background: #0f172a;
+  background: var(--brand-navy, #182442);
   color: #ffffff;
   font-weight: 750;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 3px 10px rgba(24, 36, 66, 0.22);
 }
 
 .sidebar-cat-left {
@@ -987,7 +987,7 @@
 .sidebar-cat-number {
   font-size: 0.72rem;
   background: #f1f5f9;
-  color: #64748b;
+  color: var(--text-subtle, #475569);
   padding: 2px 7px;
   border-radius: 999px;
   font-weight: 750;
@@ -1428,12 +1428,12 @@
 
 .price-original {
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: #64748b;
   text-decoration: line-through;
   margin-left: 6px;
 }
 
-/* Botones de Acción */
+/* Botones de Acción (10% Acento CTA - Efecto Von Restorff) */
 .card-actions-row {
   display: flex;
   align-items: center;
@@ -1443,25 +1443,28 @@
 
 .amazon-add-btn {
   flex: 1;
-  background: #0f172a;
-  border: 1px solid #0f172a;
+  background: var(--cta-primary, #f97316);
+  border: 1px solid var(--cta-primary, #f97316);
   color: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 8px 12px;
+  font-size: 0.83rem;
+  font-weight: 800;
+  padding: 9px 12px;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  box-shadow: 0 2px 8px var(--cta-primary-shadow, rgba(249, 115, 22, 0.28));
 }
 
 .amazon-add-btn:hover {
-  background: #0284c7;
-  border-color: #0284c7;
+  background: var(--cta-primary-hover, #ea580c);
+  border-color: var(--cta-primary-hover, #ea580c);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(234, 88, 12, 0.38);
 }
 
 .amazon-quick-view-btn {
@@ -1548,15 +1551,15 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: #0f172a;
+  background: var(--brand-navy, #182442);
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 8px 18px;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35), 0 4px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 10px 30px rgba(24, 36, 66, 0.35), 0 4px 10px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   z-index: 900;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1564,8 +1567,8 @@
 
 .temu-floating-cart-pill:hover {
   transform: translateY(-2px) scale(1.02);
-  background: #0284c7;
-  box-shadow: 0 14px 36px rgba(2, 132, 199, 0.4);
+  background: var(--cta-primary, #f97316);
+  box-shadow: 0 14px 36px var(--cta-primary-shadow, rgba(249, 115, 22, 0.42));
 }
 
 .floating-cart-badge-wrap {
@@ -1580,7 +1583,7 @@
   position: absolute;
   top: -6px;
   right: -8px;
-  background: #0284c7;
+  background: var(--cta-primary, #f97316);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -1858,15 +1861,15 @@
 }
 
 .amazon-proceed-card-btn {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  border: 1px solid #0284c7;
+  background: linear-gradient(135deg, var(--cta-primary, #f97316) 0%, var(--cta-primary-hover, #ea580c) 100%);
+  border: 1px solid var(--cta-primary, #f97316);
   color: #ffffff;
   padding: 12px 16px;
   border-radius: 999px;
   font-size: 0.95rem;
   font-weight: 800;
   text-align: center;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 4px 14px var(--cta-primary-shadow, rgba(249, 115, 22, 0.38));
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1876,15 +1879,15 @@
 }
 
 .amazon-proceed-card-btn:hover {
-  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  background: linear-gradient(135deg, var(--cta-primary-hover, #ea580c) 0%, #c2410c 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.55);
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.48);
 }
 
 .amazon-proceed-wa-btn {
-  background: #f0fdf4;
-  border: 1.5px solid #22c55e;
-  color: #15803d;
+  background: #ecfdf5;
+  border: 1.5px solid var(--trust-emerald, #239f72);
+  color: #065f46;
   padding: 10px 16px;
   border-radius: 999px;
   font-size: 0.88rem;
@@ -1899,26 +1902,26 @@
 }
 
 .amazon-proceed-wa-btn:hover {
-  background: #dcfce7;
+  background: #d1fae5;
 }
 
 .amazon-proceed-btn {
-  background: #ffd814;
-  border: 1px solid #fcd200;
-  color: #0f1111;
+  background: var(--cta-primary, #f97316);
+  border: 1px solid var(--cta-primary, #f97316);
+  color: #ffffff;
   text-decoration: none;
   padding: 12px 16px;
   border-radius: 999px;
   font-size: 0.95rem;
-  font-weight: 900;
+  font-weight: 800;
   text-align: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px var(--cta-primary-shadow, rgba(249, 115, 22, 0.3));
   display: block;
   transition: all 0.15s ease;
 }
 
 .amazon-proceed-btn:hover {
-  background: #f7ca00;
+  background: var(--cta-primary-hover, #ea580c);
 }
 
 .amazon-clear-btn {
@@ -2267,41 +2270,45 @@
 .btn-amazon-add-cart {
   flex: 1;
   min-width: 180px;
-  background: #ffd814;
-  border: 1px solid #fcd200;
-  color: #0f1111;
+  background: linear-gradient(135deg, var(--cta-primary, #f97316) 0%, var(--cta-primary-hover, #ea580c) 100%);
+  border: 1px solid var(--cta-primary, #f97316);
+  color: #ffffff;
   padding: 12px 18px;
   border-radius: 999px;
   font-size: 0.92rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
   text-align: center;
+  box-shadow: 0 4px 14px var(--cta-primary-shadow, rgba(249, 115, 22, 0.34));
 }
 
 .btn-amazon-add-cart:hover {
-  background: #f7ca00;
+  background: linear-gradient(135deg, var(--cta-primary-hover, #ea580c) 0%, #c2410c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.45);
 }
 
 .btn-amazon-buy-now {
   flex: 1;
   min-width: 180px;
-  background: #ffa41c;
-  border: 1px solid #ff8f00;
-  color: #0f1111;
+  background: var(--brand-navy, #182442);
+  border: 1px solid var(--brand-navy, #182442);
+  color: #ffffff;
   text-decoration: none;
   padding: 12px 18px;
   border-radius: 999px;
   font-size: 0.92rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
   text-align: center;
   display: block;
 }
 
 .btn-amazon-buy-now:hover {
-  background: #fa8900;
+  background: var(--brand-navy-hover, #22335d);
+  transform: translateY(-1px);
 }
 
 .btn-amazon-share {
