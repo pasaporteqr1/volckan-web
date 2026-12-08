@@ -76,7 +76,7 @@ export const CarnetCardPreview: React.FC<CarnetCardPreviewProps> = ({
   // Generar código QR dinámico cuando cambie el token, ID o teléfono
   useEffect(() => {
     const qrPayload = data.qrToken || 
-      `https://volckan.com/tienda/#/carnet/verify?id=${encodeURIComponent(data.idNumber || 'DEMO')}&phone=${encodeURIComponent(data.phone || '')}`;
+      `https://www.volckan.com/mercado/#/carnet/verify?id=${encodeURIComponent(data.idNumber || 'DEMO')}&phone=${encodeURIComponent(data.phone || '')}`;
     generateQrDataUrl(qrPayload).then(url => setQrDataUrl(url));
   }, [data.qrToken, data.idNumber, data.phone]);
 

@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   build: {
-    outDir: '../tienda',
+    outDir: '../mercado',
     emptyOutDir: true,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
