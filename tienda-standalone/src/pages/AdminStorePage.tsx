@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   DEFAULT_MERCADO_PRODUCTS, 
@@ -2052,7 +2053,7 @@ export default function AdminStorePage() {
       {/* ==============================================================
           MODAL DE CONFIGURACIÓN DE COLECCIÓN / PACK (5 LIBROS)
           ============================================================== */}
-      {isCollectionModalOpen && editingCollection && (
+      {isCollectionModalOpen && editingCollection && createPortal(
         <div className="admin-modal-overlay animate-fade-in">
           <div 
             className="admin-mercado-modal animate-scale-up" 
@@ -2568,11 +2569,12 @@ export default function AdminStorePage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 5. MODAL DE CREAR / EDITAR DEPARTAMENTO */}
-      {isDepartmentModalOpen && editingDepartment && (
+      {isDepartmentModalOpen && editingDepartment && createPortal(
         <div className="admin-modal-overlay animate-fade-in">
           <div 
             className="admin-mercado-modal animate-scale-up" 
@@ -2624,9 +2626,9 @@ export default function AdminStorePage() {
                       </div>
                       <div className="mercado-input-group">
                         <label>Vista previa visual</label>
-                        <div style={{ height: '44px', display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '10px', padding: '0 12px', border: '1px solid rgba(255,255,255,0.1)' }}>
+                        <div style={{ height: '44px', display: 'flex', alignItems: 'center', gap: '10px', background: '#f8fafc', borderRadius: '10px', padding: '0 12px', border: '1px solid #cbd5e1' }}>
                           <span style={{ fontSize: '1.6rem' }}>{editingDepartment.icon || '📦'}</span>
-                          <span style={{ color: '#ffffff', fontWeight: 750, fontSize: '0.95rem' }}>
+                          <span style={{ color: '#0f172a', fontWeight: 750, fontSize: '0.95rem' }}>
                             {editingDepartment.label || 'Nombre del Departamento'}
                           </span>
                         </div>
@@ -2725,11 +2727,12 @@ export default function AdminStorePage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 6. MODAL DE CONFIRMACIÓN / REASIGNACIÓN AL ELIMINAR DEPARTAMENTO */}
-      {departmentToDelete && (
+      {departmentToDelete && createPortal(
         <div className="admin-modal-overlay animate-fade-in" onClick={() => setDepartmentToDelete(null)}>
           <div 
             className="admin-mercado-modal animate-scale-up" 
@@ -2835,7 +2838,8 @@ export default function AdminStorePage() {
               })()}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Notificación Toast de Sincronización Inmediata */}
