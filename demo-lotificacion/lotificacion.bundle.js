@@ -14909,7 +14909,7 @@ function Ne() {
 			return n >= 735 ? t ? "#7c3aed" : "#8b5cf6" : n >= 665 ? t ? "#0284c7" : "#38bdf8" : t ? "#059669" : "#34d399";
 		}
 		return e.orientacion === "Norte" || e.orientacion === "Este" ? t ? "#0284c7" : "#38bdf8" : t ? "#ea580c" : "#fb923c";
-	}, yt = (0, _.useMemo)(() => `🌳 *RESIDENCIALES LAS MACADAMIAS - FASE 2* 🌳
+	}, yt = (0, _.useMemo)(() => `🌳 *PROYECTO LAS GRANJAS - FASE 2* 🌳
 📍 *Cotización Oficial — Lote ${A.label} (${A.sector})*
 👤 Preparado para: ${E}
 
@@ -14998,7 +14998,7 @@ function Ne() {
   <div class="sheet">
     <div class="header">
       <div class="brand">
-        <h1>RESIDENCIALES LAS MACADAMIAS — FASE 2</h1>
+        <h1>PROYECTO LAS GRANJAS — FASE 2</h1>
         <p>Retalhuleu, Guatemala • Manzanas F, G, H, I</p>
         <p style="margin-top:4px;font-weight:600;color:#0f172a;">Cliente: ${E} | Fecha: ${e}</p>
       </div>
@@ -15104,7 +15104,7 @@ function Ne() {
 								className: "flex items-center gap-1.5 sm:gap-2",
 								children: [/* @__PURE__ */ (0, D.jsx)("h1", {
 									className: "text-sm sm:text-base font-bold tracking-tight text-white truncate",
-									children: "Residenciales Las Macadamias • Fase 2"
+									children: "Proyecto Las Granjas • Fase 2"
 								}), /* @__PURE__ */ (0, D.jsx)("span", {
 									className: "hidden xs:inline-block text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium shrink-0",
 									children: "97 Lotes Reales"
@@ -16682,7 +16682,7 @@ function Ne() {
 							children: [
 								/* @__PURE__ */ (0, D.jsxs)("div", {
 									className: "font-extrabold text-sm text-emerald-900 border-b pb-1",
-									children: ["RESIDENCIALES LAS MACADAMIAS - FASE 2 • LOTE ", A.label]
+									children: ["PROYECTO LAS GRANJAS - FASE 2 • LOTE ", A.label]
 								}),
 								/* @__PURE__ */ (0, D.jsxs)("div", {
 									className: "text-[11px] text-slate-600",

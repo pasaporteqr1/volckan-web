@@ -596,7 +596,7 @@ export default function LotificacionApp() {
 
   // Share Text Generator
   const shareText = useMemo(() => {
-    return `🌳 *RESIDENCIALES LAS MACADAMIAS - FASE 2* 🌳
+    return `🌳 *PROYECTO LAS GRANJAS - FASE 2* 🌳
 📍 *Cotización Oficial — Lote ${selectedLot.label} (${selectedLot.sector})*
 👤 Preparado para: ${clienteNombre}
 
@@ -693,7 +693,7 @@ export default function LotificacionApp() {
   <div class="sheet">
     <div class="header">
       <div class="brand">
-        <h1>RESIDENCIALES LAS MACADAMIAS — FASE 2</h1>
+        <h1>PROYECTO LAS GRANJAS — FASE 2</h1>
         <p>Retalhuleu, Guatemala • Manzanas F, G, H, I</p>
         <p style="margin-top:4px;font-weight:600;color:#0f172a;">Cliente: ${clienteNombre} | Fecha: ${fechaActual}</p>
       </div>
@@ -813,7 +813,7 @@ export default function LotificacionApp() {
             <div className="truncate">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <h1 className="text-sm sm:text-base font-bold tracking-tight text-white truncate">
-                  Residenciales Las Macadamias • Fase 2
+                  Proyecto Las Granjas • Fase 2
                 </h1>
                 <span className="hidden xs:inline-block text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium shrink-0">
                   97 Lotes Reales
@@ -2160,7 +2160,7 @@ export default function LotificacionApp() {
 
             <div className="bg-white text-slate-900 rounded-xl p-4 border border-slate-300 space-y-2 text-xs">
               <div className="font-extrabold text-sm text-emerald-900 border-b pb-1">
-                RESIDENCIALES LAS MACADAMIAS - FASE 2 • LOTE {selectedLot.label}
+                PROYECTO LAS GRANJAS - FASE 2 • LOTE {selectedLot.label}
               </div>
               <div className="text-[11px] text-slate-600">
                 {selectedLot.frente}m × {selectedLot.fondo}m ({selectedLot.areaM2}m² / {selectedLot.areaV2.toFixed(1)} v²) • {selectedLot.orientacion}
