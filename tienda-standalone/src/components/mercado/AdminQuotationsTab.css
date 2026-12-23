@@ -1,0 +1,420 @@
+.aq-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aq-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.aq-segmented-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.aq-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aq-seg-btn.active {
+  background: var(--brand-navy, #182442);
+  border-color: var(--brand-navy, #182442);
+  color: #ffffff;
+}
+
+.aq-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.aq-quote-card,
+.aq-brand-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.aq-card-accent-bar {
+  height: 6px;
+  width: 100%;
+}
+
+.aq-quote-card-body,
+.aq-brand-card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.aq-quote-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.aq-quote-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.aq-quote-client {
+  margin: 2px 0 0;
+  font-size: 1.08rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.aq-status-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.aq-status-pill.enviada { background: #e0f2fe; color: #0369a1; }
+.aq-status-pill.aprobada { background: #ecfdf5; color: #047857; }
+.aq-status-pill.borrador { background: #f1f5f9; color: #475569; }
+.aq-status-pill.vencida { background: #fef2f2; color: #b91c1c; }
+
+.aq-brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.aq-brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.aq-quote-items-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid #f1f5f9;
+}
+
+.aq-item-mini-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.aq-quote-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #64748b;
+  padding-top: 4px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.aq-quote-total-val {
+  font-size: 0.98rem;
+  font-weight: 850;
+  color: var(--brand-navy, #182442);
+}
+
+.aq-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.aq-btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+
+.aq-btn-action:hover {
+  background: #f1f5f9;
+}
+
+.aq-btn-action.primary {
+  background: var(--brand-navy, #182442);
+  border-color: var(--brand-navy, #182442);
+  color: #ffffff;
+}
+
+.aq-btn-action.primary:hover {
+  filter: brightness(1.1);
+}
+
+.aq-btn-action.danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.aq-btn-action.danger:hover {
+  background: #fef2f2;
+}
+
+/* Tarjeta de Marca */
+.aq-brand-card-banner {
+  padding: 18px 16px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aq-brand-card-banner h4 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  font-weight: 850;
+}
+
+.aq-brand-card-banner small {
+  font-size: 0.72rem;
+  opacity: 0.9;
+}
+
+.aq-brand-role-tag {
+  align-self: flex-start;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.aq-palette-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.aq-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.aq-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+}
+
+.aq-bank-preview {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Formularios dentro de modales */
+.aq-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.aq-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.aq-items-editor-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aq-items-editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.aq-item-editor-row {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aq-item-editor-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aq-item-idx {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.aq-catalog-picker {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.aq-item-editor-fields {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 1fr 0.7fr;
+  gap: 8px;
+}
+
+.aq-item-editor-fields input,
+.aq-item-desc-input {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.aq-editor-total-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.aq-editor-total-bar strong {
+  font-size: 1.08rem;
+  color: var(--cta-primary, #f97316);
+}
+
+.aq-brand-live-preview {
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aq-brand-live-preview strong {
+  font-size: 1.1rem;
+}
+
+.aq-color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.aq-color-input-wrap input[type="color"] {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.aq-color-input-wrap span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: #334155;
+}
+
+.aq-bank-form-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .aq-form-grid-2,
+  .aq-form-grid-3,
+  .aq-item-editor-fields {
+    grid-template-columns: 1fr;
+  }
+}

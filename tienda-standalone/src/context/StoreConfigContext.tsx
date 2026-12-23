@@ -10,6 +10,12 @@ import {
   type MercadoCategory
 } from '../data/mercadoData';
 import { DEFAULT_CARNET_FORM_CONFIG } from '../data/carnetThemes';
+import {
+  DEFAULT_BRAND_PROFILES,
+  DEFAULT_QUOTATIONS,
+  type BrandProfile,
+  type Quotation,
+} from '../data/quotationData';
 import type { CarnetServiceFormConfig, CarnetSubmission } from '../types/carnet';
 import type { StoreOrder } from '../types/order';
 import { CONTACT } from '../constants';
@@ -32,12 +38,16 @@ interface StoreConfigContextProps {
   carnetConfig: CarnetServiceFormConfig;
   carnetSubmissions: CarnetSubmission[];
   orders: StoreOrder[];
+  brands: BrandProfile[];
+  quotations: Quotation[];
   loading: boolean;
   saveProducts: (products: MercadoProduct[]) => Promise<void>;
   saveCollections: (collections: BookCollection[]) => Promise<void>;
   saveCategories: (categories: MercadoCategory[]) => Promise<void>;
   saveStoreConfig: (config: Partial<StoreAnnouncementConfig>) => Promise<void>;
   saveCarnetConfig: (config: Partial<CarnetServiceFormConfig>) => Promise<void>;
+  saveBrands: (brands: BrandProfile[]) => Promise<void>;
+  saveQuotations: (quotations: Quotation[]) => Promise<void>;
   saveCarnetSubmission: (submission: CarnetSubmission) => Promise<void>;
   updateCarnetSubmissionStatus: (id: string, status: 'pendiente' | 'aprobado' | 'impreso') => Promise<void>;
   deleteCarnetSubmission: (id: string) => Promise<void>;
@@ -152,6 +162,26 @@ export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
+  const [brands, setBrands] = useState<BrandProfile[]>(() => {
+    try {
+      const saved = localStorage.getItem('store_brands_cache');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_BRAND_PROFILES;
+    } catch {
+      return DEFAULT_BRAND_PROFILES;
+    }
+  });
+
+  const [quotations, setQuotations] = useState<Quotation[]>(() => {
+    try {
+      const saved = localStorage.getItem('store_quotations_cache');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_QUOTATIONS;
+    } catch {
+      return DEFAULT_QUOTATIONS;
+    }
+  });
+
   const [loading, setLoading] = useState<boolean>(Boolean(db));
 
   // Sincronización en tiempo real pública con Firestore (catálogos y anuncios)
@@ -199,6 +229,30 @@ export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }
       }, (err) => console.warn('[StoreConfig] Error leyendo categorías de Firestore:', err));
       unsubs.push(unsubCategories);
+
+      // 3b. Marcas, Proveedores y Socios
+      const unsubBrands = onSnapshot(doc(db, 'config', 'mercado_brands'), (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          if (Array.isArray(data?.brands) && data.brands.length > 0) {
+            setBrands(data.brands);
+            try { localStorage.setItem('store_brands_cache', JSON.stringify(data.brands)); } catch {}
+          }
+        }
+      }, (err) => console.warn('[StoreConfig] Error leyendo marcas de Firestore:', err));
+      unsubs.push(unsubBrands);
+
+      // 3c. Cotizaciones Comerciales
+      const unsubQuotations = onSnapshot(doc(db, 'config', 'mercado_quotations'), (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          if (Array.isArray(data?.quotations) && data.quotations.length > 0) {
+            setQuotations(data.quotations);
+            try { localStorage.setItem('store_quotations_cache', JSON.stringify(data.quotations)); } catch {}
+          }
+        }
+      }, (err) => console.warn('[StoreConfig] Error leyendo cotizaciones de Firestore:', err));
+      unsubs.push(unsubQuotations);
 
       // 4. Configuración general / Anuncios (Soporta mercado_config y portal)
       const unsubPortal = onSnapshot(doc(db, 'config', 'mercado_config'), (snapshot) => {
@@ -448,6 +502,34 @@ export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
+  const saveBrands = async (newBrands: BrandProfile[]) => {
+    const cleanBrands = newBrands.map(b => sanitizeFirestoreData(b));
+    setBrands(cleanBrands);
+    try {
+      localStorage.setItem('store_brands_cache', JSON.stringify(cleanBrands));
+    } catch {}
+    if (db) {
+      await setDoc(doc(db, 'config', 'mercado_brands'), {
+        brands: cleanBrands,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    }
+  };
+
+  const saveQuotations = async (newQuotations: Quotation[]) => {
+    const cleanQuotations = newQuotations.map(q => sanitizeFirestoreData(q));
+    setQuotations(cleanQuotations);
+    try {
+      localStorage.setItem('store_quotations_cache', JSON.stringify(cleanQuotations));
+    } catch {}
+    if (db) {
+      await setDoc(doc(db, 'config', 'mercado_quotations'), {
+        quotations: cleanQuotations,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    }
+  };
+
   return (
     <StoreConfigContext.Provider value={{
       products,
@@ -457,12 +539,16 @@ export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ c
       carnetConfig,
       carnetSubmissions,
       orders,
+      brands,
+      quotations,
       loading,
       saveProducts,
       saveCollections,
       saveCategories,
       saveStoreConfig,
       saveCarnetConfig,
+      saveBrands,
+      saveQuotations,
       saveCarnetSubmission,
       updateCarnetSubmissionStatus,
       deleteCarnetSubmission,

@@ -10,6 +10,7 @@ import CarnetVerifyPage from './pages/CarnetVerifyPage';
 import BusinessCardsServicePage from './pages/BusinessCardsServicePage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentCancelPage from './pages/PaymentCancelPage';
+import QuotationViewPage from './pages/QuotationViewPage';
 import './App.css';
 
 export default function App() {
@@ -43,6 +44,9 @@ export default function App() {
             <Route path="/servicios/volantes" element={<BusinessCardsServicePage />} />
             <Route path="/pago-completado" element={<PaymentSuccessPage />} />
             <Route path="/pago-cancelado" element={<PaymentCancelPage />} />
+            <Route path="/cotizacion" element={<QuotationViewPage />} />
+            <Route path="/cotizacion/:quoteId" element={<QuotationViewPage />} />
+            <Route path="/cotizaciones/:quoteId" element={<QuotationViewPage />} />
             <Route path="/admin" element={<AdminStorePage />} />
             <Route path="/admin/*" element={<AdminStorePage />} />
             <Route path="/panel" element={<AdminStorePage />} />

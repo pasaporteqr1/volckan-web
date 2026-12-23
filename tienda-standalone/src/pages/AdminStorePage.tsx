@@ -19,6 +19,7 @@ import { uploadImageToStorage, shrinkBase64Image } from '../utils/imageUpload';
 import { soundEffects } from '../utils/soundEffects';
 import AdminCarnetServicesTab from '../components/carnet/AdminCarnetServicesTab';
 import AdminOrdersTab from '../components/mercado/AdminOrdersTab';
+import AdminQuotationsTab from '../components/mercado/AdminQuotationsTab';
 import ProductEditorModal from '../components/mercado/ProductEditorModal';
 import { useAuth, isAuthorizedAdmin } from '../context/AuthContext';
 import AdminLoginModal from '../components/AdminLoginModal';
@@ -182,7 +183,8 @@ export default function AdminStorePage() {
     saveStoreConfig,
     subscribeToCarnetSubmissions,
     subscribeToOrders,
-    updateOrderStatus
+    updateOrderStatus,
+    quotations
   } = useStoreConfig();
 
   const hasAdminAccess = Boolean(!authLoading && currentUser && isAdmin && isAuthorizedAdmin(currentUser.email));
@@ -283,16 +285,18 @@ export default function AdminStorePage() {
   // Modal compacto para configuraciones globales (Anuncio/WhatsApp y Pasarela de Pago) desde el menú Panel
   const [quickConfigModal, setQuickConfigModal] = useState<'general' | 'pagos' | null>(null);
 
-  // Subpestaña activa (Productos vs Colecciones vs Carnets vs Pedidos) con persistencia en recarga
-  const [adminSubTab, setAdminSubTab] = useState<'productos' | 'colecciones' | 'carnets' | 'pedidos'>(() => {
+  // Subpestaña activa (Productos vs Colecciones vs Carnets vs Pedidos vs Cotizaciones) con persistencia en recarga
+  const [adminSubTab, setAdminSubTab] = useState<'productos' | 'colecciones' | 'carnets' | 'pedidos' | 'cotizaciones'>(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
-      const subtabFromUrl = urlParams.get('subtab');
-      if (subtabFromUrl === 'productos' || subtabFromUrl === 'colecciones' || subtabFromUrl === 'carnets' || subtabFromUrl === 'servicios-online' || subtabFromUrl === 'pedidos') {
+      const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+      const hashParams = new URLSearchParams(hashQuery);
+      const subtabFromUrl = urlParams.get('subtab') || hashParams.get('subtab');
+      if (subtabFromUrl === 'productos' || subtabFromUrl === 'colecciones' || subtabFromUrl === 'carnets' || subtabFromUrl === 'servicios-online' || subtabFromUrl === 'pedidos' || subtabFromUrl === 'cotizaciones') {
         return (subtabFromUrl === 'servicios-online' ? 'carnets' : subtabFromUrl) as any;
       }
       const saved = localStorage.getItem('admin_tienda_subtab');
-      if (saved === 'productos' || saved === 'colecciones' || saved === 'carnets' || saved === 'servicios-online' || saved === 'pedidos') {
+      if (saved === 'productos' || saved === 'colecciones' || saved === 'carnets' || saved === 'servicios-online' || saved === 'pedidos' || saved === 'cotizaciones') {
         return (saved === 'servicios-online' ? 'carnets' : saved) as any;
       }
     } catch {
@@ -1281,6 +1285,18 @@ export default function AdminStorePage() {
             <span>Pedidos</span>
             <span className="subtab-count-badge" style={{ background: '#10b981' }}>{orders.length}</span>
           </button>
+          <button
+            type="button"
+            className={`admin-tienda-subtab-btn ${adminSubTab === 'cotizaciones' ? 'active' : ''}`}
+            onClick={() => {
+              soundEffects.playClick();
+              setAdminSubTab('cotizaciones');
+            }}
+          >
+            <span className="subtab-icon">🧾</span>
+            <span>Cotizador & Marcas</span>
+            <span className="subtab-count-badge" style={{ background: '#6d28d9' }}>{quotations.length}</span>
+          </button>
         </div>
 
         {adminSubTab === 'carnets' && (
@@ -1308,7 +1324,12 @@ export default function AdminStorePage() {
         )}
       </div>
 
-      {adminSubTab === 'pedidos' ? (
+      {adminSubTab === 'cotizaciones' ? (
+        <AdminQuotationsTab
+          initialQuoteId={searchParams.get('quoteId')}
+          onShowToast={showToast}
+        />
+      ) : adminSubTab === 'pedidos' ? (
         <AdminOrdersTab 
           orders={orders} 
           onUpdateStatus={updateOrderStatus} 
