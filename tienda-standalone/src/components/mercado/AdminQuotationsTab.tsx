@@ -1,15 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useStoreConfig } from '../../context/StoreConfigContext';
 import {
   BRAND_ROLE_LABELS,
+  QUOTATION_STATUS_META,
   computeQuotationLineTotal,
+  formatMoney,
+  resolveQuotationItemsAndTotals,
   type BrandProfile,
   type BrandRole,
   type Quotation,
   type QuotationItem,
   type QuotationStatus,
 } from '../../data/quotationData';
+import { generateQuotationPdf } from '../../utils/quotationPdf';
+import { uploadImageToStorage } from '../../utils/imageUpload';
 import { soundEffects } from '../../utils/soundEffects';
 import './AdminQuotationsTab.css';
 
@@ -25,9 +30,11 @@ const createEmptyBrand = (): BrandProfile => ({
   role: 'fabricante',
   roleLabel: 'Marca Fabricante',
   tagline: '',
+  logoUrl: '',
   whatsapp: '50246741239',
   email: '',
   website: 'www.volckan.com/mercado',
+  nit: '',
   colors: {
     primary: '#6d28d9',
     secondary: '#10b981',
@@ -58,6 +65,7 @@ const createEmptyQuotation = (defaultBrandId: string, existingCount: number): Qu
     issueDate: today,
     validDays: 15,
     currency: 'Q',
+    depositPercent: 50,
     items: [
       {
         id: `item-${Date.now()}`,
@@ -84,16 +92,22 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
   const [editingQuote, setEditingQuote] = useState<Quotation | null>(null);
   const [editingBrand, setEditingBrand] = useState<BrandProfile | null>(null);
   const [savingItem, setSavingItem] = useState(false);
+  const [exportingQuoteId, setExportingQuoteId] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const handledInitialIdRef = useRef<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
-  // Si venimos desde "Editar Cotización" con ?quoteId=... abrir esa cotización automáticamente
+  // Abre la cotización indicada por ?quoteId= UNA SOLA VEZ (evita sobrescribir cambios sin guardar al actualizar Firestore)
   useEffect(() => {
-    if (initialQuoteId && quotations.length > 0) {
-      const found = quotations.find(q => q.id === initialQuoteId);
+    if (!initialQuoteId || handledInitialIdRef.current === initialQuoteId) return;
+    if (quotations.length > 0) {
+      const found = quotations.find((q) => q.id === initialQuoteId);
       if (found) {
+        handledInitialIdRef.current = initialQuoteId;
         setSection('cotizaciones');
         setEditingQuote({
           ...found,
-          items: found.items.map(it => ({ ...it })),
+          items: found.items.map((it) => ({ ...it })),
         });
       }
     }
@@ -117,6 +131,59 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
     }
   };
 
+  const handleQuickDownloadPdf = async (quote: Quotation) => {
+    if (exportingQuoteId) return;
+    soundEffects.playClick();
+    setExportingQuoteId(quote.id);
+    try {
+      const brand = brands.find((b) => b.id === quote.brandId) || brands[0];
+      if (!brand) throw new Error('No hay marca configurada');
+      const { items, totals } = resolveQuotationItemsAndTotals(quote, products);
+      await generateQuotationPdf({
+        quotation: quote,
+        brand,
+        items,
+        totals,
+        shareUrl: getPublicQuoteUrl(quote.id),
+      });
+      soundEffects.playSuccessFanfare();
+      onShowToast(`📄 PDF de ${quote.quoteNumber} descargado`);
+    } catch (err) {
+      console.error(err);
+      onShowToast('❌ Error generando PDF');
+    } finally {
+      setExportingQuoteId(null);
+    }
+  };
+
+  const handleDuplicateQuote = async (quote: Quotation) => {
+    soundEffects.playClick();
+    const seq = String(quotations.length + 1).padStart(3, '0');
+    const now = new Date().toISOString();
+    const copy: Quotation = {
+      ...quote,
+      id: `cot-${Date.now()}`,
+      quoteNumber: `${quote.quoteNumber.replace(/-\d+$/, '')}-${seq}`,
+      clientName: `${quote.clientName} (Copia)`,
+      issueDate: now.slice(0, 10),
+      status: 'borrador',
+      items: quote.items.map((it, i) => ({ ...it, id: `item-${Date.now()}-${i}` })),
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveQuotations([copy, ...quotations]);
+    onShowToast(`📋 Cotización duplicada como ${copy.quoteNumber}`);
+  };
+
+  const handleQuickStatusChange = async (quoteId: string, status: QuotationStatus) => {
+    soundEffects.playClick();
+    const next = quotations.map((q) =>
+      q.id === quoteId ? { ...q, status, updatedAt: new Date().toISOString() } : q
+    );
+    await saveQuotations(next);
+    onShowToast(`✓ Estado actualizado a "${QUOTATION_STATUS_META[status].label}"`);
+  };
+
   // --- CRUD Cotizaciones ---
   const handleSaveQuote = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +192,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
       onShowToast('⚠️ Ingresa el nombre del cliente o institución');
       return;
     }
-    const cleanItems = editingQuote.items.filter(it => it.title.trim().length > 0);
+    const cleanItems = editingQuote.items.filter((it) => it.title.trim().length > 0);
     if (cleanItems.length === 0) {
       onShowToast('⚠️ Agrega al menos un producto a la cotización');
       return;
@@ -142,9 +209,9 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
         items: cleanItems,
         updatedAt: now,
       };
-      const exists = quotations.some(q => q.id === finalQuote.id);
+      const exists = quotations.some((q) => q.id === finalQuote.id);
       const next = exists
-        ? quotations.map(q => q.id === finalQuote.id ? finalQuote : q)
+        ? quotations.map((q) => (q.id === finalQuote.id ? finalQuote : q))
         : [finalQuote, ...quotations];
 
       await saveQuotations(next);
@@ -162,7 +229,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
   const handleDeleteQuote = async (quote: Quotation) => {
     if (!window.confirm(`¿Eliminar la cotización ${quote.quoteNumber} (${quote.clientName})?`)) return;
     soundEffects.playClick();
-    await saveQuotations(quotations.filter(q => q.id !== quote.id));
+    await saveQuotations(quotations.filter((q) => q.id !== quote.id));
     onShowToast(`🗑️ Cotización ${quote.quoteNumber} eliminada`);
   };
 
@@ -181,17 +248,24 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
 
   const handlePickCatalogProduct = (itemId: string, productId: string) => {
     if (!editingQuote) return;
-    const prod = products.find(p => p.id === productId);
+    if (!productId) {
+      setEditingQuote({
+        ...editingQuote,
+        items: editingQuote.items.map((it) => (it.id === itemId ? { ...it, productId: undefined } : it)),
+      });
+      return;
+    }
+    const prod = products.find((p) => p.id === productId);
     if (!prod) return;
     setEditingQuote({
       ...editingQuote,
-      items: editingQuote.items.map(it =>
+      items: editingQuote.items.map((it) =>
         it.id === itemId
           ? {
               ...it,
               productId: prod.id,
               title: prod.title,
-              description: prod.description?.slice(0, 140) || '',
+              description: prod.description?.slice(0, 140) || it.description || '',
               image: prod.image,
               unitPrice: prod.price,
             }
@@ -204,7 +278,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
     if (!editingQuote) return;
     setEditingQuote({
       ...editingQuote,
-      items: editingQuote.items.map(it => it.id === itemId ? { ...it, ...patch } : it),
+      items: editingQuote.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)),
     });
   };
 
@@ -212,11 +286,28 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
     if (!editingQuote) return;
     setEditingQuote({
       ...editingQuote,
-      items: editingQuote.items.filter(it => it.id !== itemId),
+      items: editingQuote.items.filter((it) => it.id !== itemId),
     });
   };
 
   // --- CRUD Proveedores / Marcas / Socios ---
+  const handleBrandLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingBrand) return;
+    setUploadingLogo(true);
+    try {
+      const url = await uploadImageToStorage(file, 'brand-logos');
+      setEditingBrand((prev) => (prev ? { ...prev, logoUrl: url } : prev));
+      onShowToast('✅ Logotipo de marca cargado');
+    } catch (err) {
+      console.error(err);
+      onShowToast('❌ Error al subir el logotipo');
+    } finally {
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+    }
+  };
+
   const handleSaveBrand = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingBrand) return;
@@ -242,9 +333,9 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
         roleLabel: editingBrand.roleLabel.trim() || BRAND_ROLE_LABELS[editingBrand.role],
       };
 
-      const exists = brands.some(b => b.id === finalBrand.id);
+      const exists = brands.some((b) => b.id === finalBrand.id);
       const next = exists
-        ? brands.map(b => b.id === finalBrand.id ? finalBrand : b)
+        ? brands.map((b) => (b.id === finalBrand.id ? finalBrand : b))
         : [...brands, finalBrand];
 
       await saveBrands(next);
@@ -266,13 +357,13 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
     }
     if (!window.confirm(`¿Eliminar el perfil de "${brand.name}"?`)) return;
     soundEffects.playClick();
-    await saveBrands(brands.filter(b => b.id !== brand.id));
+    await saveBrands(brands.filter((b) => b.id !== brand.id));
     onShowToast(`🗑️ Marca "${brand.name}" eliminada`);
   };
 
-  const editingQuoteTotal = editingQuote
-    ? editingQuote.items.reduce((acc, it) => acc + computeQuotationLineTotal(it), 0)
-    : 0;
+  const editingQuoteSummary = editingQuote
+    ? resolveQuotationItemsAndTotals(editingQuote, products).totals
+    : null;
 
   return (
     <div className="aq-wrapper animate-fade-in">
@@ -331,17 +422,17 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
       {/* SECCIÓN 1: LISTADO DE COTIZACIONES */}
       {section === 'cotizaciones' && (
         <div className="aq-cards-grid">
-          {quotations.map(quote => {
-            const brand = brands.find(b => b.id === quote.brandId) || brands[0];
-            const totalUnits = quote.items.reduce((acc, it) => acc + it.quantity, 0);
-            const totalAmount = quote.items.reduce((acc, it) => {
-              let unit = it.unitPrice;
-              if (unit <= 0 && it.matchKeyword) {
-                const match = products.find(p => p.title.toLowerCase().includes(it.matchKeyword!.toLowerCase()));
-                if (match) unit = match.price;
-              }
-              return acc + computeQuotationLineTotal(it, unit);
-            }, 0);
+          {quotations.map((quote) => {
+            const brand = brands.find((b) => b.id === quote.brandId) || brands[0];
+            const { items: resolvedItems, totals } = resolveQuotationItemsAndTotals(quote, products);
+            const shareUrl = getPublicQuoteUrl(quote.id);
+            const phone = (brand?.whatsapp || '50246741239').replace(/[^0-9]/g, '');
+            const totalText = totals.hasAnyPrice
+              ? `${formatMoney(quote.currency, totals.grandTotal)}${totals.hasPendingPrices ? ' (parcial)' : ''}`
+              : 'por confirmar';
+            const waShare = `https://wa.me/${phone}?text=${encodeURIComponent(
+              `Hola *${quote.clientName}*, compartimos la cotización *${quote.quoteNumber}* emitida por *${brand?.name || 'Volckan'}* (${totals.totalUnits} uds. · Total: ${totalText}):\n${shareUrl}`
+            )}`;
 
             return (
               <div key={quote.id} className="aq-quote-card">
@@ -359,7 +450,17 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       <span className="aq-quote-num">{quote.quoteNumber}</span>
                       <h4 className="aq-quote-client">{quote.clientName}</h4>
                     </div>
-                    <span className={`aq-status-pill ${quote.status}`}>{quote.status}</span>
+                    <select
+                      className={`aq-status-select ${quote.status}`}
+                      value={quote.status}
+                      onChange={(e) => handleQuickStatusChange(quote.id, e.target.value as QuotationStatus)}
+                      title="Cambiar estado de la cotización"
+                    >
+                      <option value="borrador">Borrador</option>
+                      <option value="enviada">Enviada</option>
+                      <option value="aprobada">Aprobada</option>
+                      <option value="vencida">Vencida</option>
+                    </select>
                   </div>
 
                   {brand && (
@@ -375,41 +476,67 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                   )}
 
                   <div className="aq-quote-items-preview">
-                    {quote.items.map(it => (
+                    {resolvedItems.map((it) => (
                       <div key={it.id} className="aq-item-mini-row">
                         <span>{it.quantity} × {it.title}</span>
-                        <strong>
-                          {it.unitPrice > 0
-                            ? `${quote.currency} ${computeQuotationLineTotal(it).toFixed(2)}`
-                            : 'Catálogo / Pend.'}
+                        <strong className={it.resolvedUnitPrice > 0 ? '' : 'aq-pending-lbl'}>
+                          {it.resolvedUnitPrice > 0
+                            ? formatMoney(quote.currency, it.lineTotal)
+                            : 'Por definir'}
                         </strong>
                       </div>
                     ))}
                   </div>
 
                   <div className="aq-quote-summary-row">
-                    <span>{totalUnits} uds. · Emisión {quote.issueDate}</span>
+                    <span>
+                      {totals.totalUnits} uds. · {quote.issueDate}
+                      {totals.hasPendingPrices && totals.hasAnyPrice
+                        ? ` · (${totals.pricedLinesCount}/${resolvedItems.length} con precio)`
+                        : ''}
+                    </span>
                     <strong className="aq-quote-total-val">
-                      {totalAmount > 0 ? `${quote.currency} ${totalAmount.toLocaleString('es-GT', { minimumFractionDigits: 2 })}` : 'Asignar precios'}
+                      {totals.hasAnyPrice
+                        ? formatMoney(quote.currency, totals.grandTotal)
+                        : 'Asignar precios'}
                     </strong>
                   </div>
 
                   <div className="aq-card-actions">
                     <a
-                      href={getPublicQuoteUrl(quote.id)}
+                      href={shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="aq-btn-action primary"
                     >
-                      👁️ Ver / PDF ↗
+                      👁️ Ver ↗
                     </a>
                     <button
                       type="button"
                       className="aq-btn-action"
+                      onClick={() => handleQuickDownloadPdf(quote)}
+                      disabled={exportingQuoteId === quote.id}
+                      title="Descargar PDF vectorial"
+                    >
+                      {exportingQuoteId === quote.id ? '⏳…' : '📄 PDF'}
+                    </button>
+                    <button
+                      type="button"
+                      className="aq-btn-action"
                       onClick={() => handleCopyQuoteLink(quote.id)}
+                      title="Copiar enlace público"
                     >
                       🔗 Link
                     </button>
+                    <a
+                      href={waShare}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="aq-btn-action wa"
+                      title="Enviar por WhatsApp"
+                    >
+                      💬
+                    </a>
                     <button
                       type="button"
                       className="aq-btn-action"
@@ -417,11 +544,20 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                         soundEffects.playClick();
                         setEditingQuote({
                           ...quote,
-                          items: quote.items.map(it => ({ ...it })),
+                          items: quote.items.map((it) => ({ ...it })),
                         });
                       }}
+                      title="Editar cotización"
                     >
-                      ✏️ Editar
+                      ✏️
+                    </button>
+                    <button
+                      type="button"
+                      className="aq-btn-action"
+                      onClick={() => handleDuplicateQuote(quote)}
+                      title="Duplicar cotización"
+                    >
+                      📋
                     </button>
                     <button
                       type="button"
@@ -442,7 +578,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
       {/* SECCIÓN 2: PROVEEDORES, MARCAS Y SOCIOS */}
       {section === 'marcas' && (
         <div className="aq-cards-grid">
-          {brands.map(brand => (
+          {brands.map((brand) => (
             <div key={brand.id} className="aq-brand-card">
               <div
                 className="aq-brand-card-banner"
@@ -450,7 +586,12 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                   background: `linear-gradient(125deg, ${brand.colors.primary} 0%, ${brand.colors.accent} 100%)`,
                 }}
               >
-                <span className="aq-brand-role-tag">{brand.roleLabel}</span>
+                <div className="aq-brand-banner-top">
+                  <span className="aq-brand-role-tag">{brand.roleLabel}</span>
+                  {brand.logoUrl && (
+                    <img src={brand.logoUrl} alt={brand.name} className="aq-brand-card-logo" />
+                  )}
+                </div>
                 <h4>{brand.name}</h4>
                 <small>{brand.legalName}</small>
               </div>
@@ -466,6 +607,9 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                 </div>
 
                 <div className="aq-bank-preview">
+                  {brand.bankAccount.bankName && (
+                    <div><strong>Banco:</strong> {brand.bankAccount.bankName}</div>
+                  )}
                   <div><strong>Cuenta:</strong> {brand.bankAccount.accountNumber}</div>
                   <div><strong>Tipo:</strong> {brand.bankAccount.accountType}</div>
                   <div><strong>Titular:</strong> {brand.bankAccount.accountHolder}</div>
@@ -517,7 +661,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
         <div className="admin-modal-overlay animate-fade-in">
           <div
             className="admin-mercado-modal animate-scale-up"
-            style={{ maxWidth: '820px' }}
+            style={{ maxWidth: '860px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-modal-header">
@@ -525,10 +669,12 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                 <span className="modal-title-icon">🧾</span>
                 <div>
                   <h3 className="admin-modal-title">
-                    {quotations.some(q => q.id === editingQuote.id) ? `Editar Cotización ${editingQuote.quoteNumber}` : 'Nueva Cotización Comercial'}
+                    {quotations.some((q) => q.id === editingQuote.id)
+                      ? `Editar Cotización ${editingQuote.quoteNumber}`
+                      : 'Nueva Cotización Comercial'}
                   </h3>
                   <span className="admin-modal-subtitle">
-                    Selecciona la marca emisora, cliente y artículos para generar el enlace y PDF
+                    Selecciona la marca emisora, datos del cliente y artículos para generar el enlace y PDF
                   </span>
                 </div>
               </div>
@@ -543,14 +689,14 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
 
             <form onSubmit={handleSaveQuote}>
               <div className="admin-modal-body-scroll" style={{ maxHeight: '72vh', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div className="aq-form-grid-2">
+                <div className="aq-form-grid-3">
                   <div className="mercado-input-group">
                     <label>Marca / Proveedor Emisor *</label>
                     <select
                       value={editingQuote.brandId}
                       onChange={(e) => setEditingQuote({ ...editingQuote, brandId: e.target.value })}
                     >
-                      {brands.map(b => (
+                      {brands.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name} ({b.roleLabel})
                         </option>
@@ -564,6 +710,15 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       value={editingQuote.quoteNumber}
                       onChange={(e) => setEditingQuote({ ...editingQuote, quoteNumber: e.target.value })}
                       required
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Emitida vía</label>
+                    <input
+                      type="text"
+                      value={editingQuote.issuedVia}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, issuedVia: e.target.value })}
+                      placeholder="volckan.mercado · Tienda en Línea"
                     />
                   </div>
                 </div>
@@ -592,6 +747,36 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
 
                 <div className="aq-form-grid-3">
                   <div className="mercado-input-group">
+                    <label>NIT del Cliente</label>
+                    <input
+                      type="text"
+                      value={editingQuote.clientNit || ''}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, clientNit: e.target.value })}
+                      placeholder="Ej: C/F o número de NIT"
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Teléfono Cliente</label>
+                    <input
+                      type="text"
+                      value={editingQuote.clientPhone || ''}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, clientPhone: e.target.value })}
+                      placeholder="Ej: 5555-5555"
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Correo Cliente</label>
+                    <input
+                      type="email"
+                      value={editingQuote.clientEmail || ''}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, clientEmail: e.target.value })}
+                      placeholder="compras@cliente.org"
+                    />
+                  </div>
+                </div>
+
+                <div className="aq-form-grid-4">
+                  <div className="mercado-input-group">
                     <label>Fecha de emisión</label>
                     <input
                       type="date"
@@ -606,6 +791,17 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       min={1}
                       value={editingQuote.validDays}
                       onChange={(e) => setEditingQuote({ ...editingQuote, validDays: Number(e.target.value) || 15 })}
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Anticipo (%)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={editingQuote.depositPercent ?? 0}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, depositPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                      title="Porcentaje de anticipo sugerido (0 para ocultar)"
                     />
                   </div>
                   <div className="mercado-input-group">
@@ -635,82 +831,96 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                     </button>
                   </div>
 
-                  {editingQuote.items.map((item, idx) => (
-                    <div key={item.id} className="aq-item-editor-row">
-                      <div className="aq-item-editor-top">
-                        <span className="aq-item-idx">#{idx + 1}</span>
-                        <select
-                          value={item.productId || ''}
-                          onChange={(e) => handlePickCatalogProduct(item.id, e.target.value)}
-                          className="aq-catalog-picker"
-                        >
-                          <option value="">— Elegir del catálogo o escribir manual —</option>
-                          {products.map(p => (
-                            <option key={p.id} value={p.id}>
-                              {p.title} (Q {p.price.toFixed(2)})
-                            </option>
-                          ))}
-                        </select>
-                        {editingQuote.items.length > 1 && (
-                          <button
-                            type="button"
-                            className="aq-btn-action danger"
-                            onClick={() => handleRemoveQuoteItem(item.id)}
+                  {editingQuote.items.map((item, idx) => {
+                    const lineSub = computeQuotationLineTotal(item);
+                    return (
+                      <div key={item.id} className="aq-item-editor-row">
+                        <div className="aq-item-editor-top">
+                          <span className="aq-item-idx">#{idx + 1}</span>
+                          <select
+                            value={item.productId || ''}
+                            onChange={(e) => handlePickCatalogProduct(item.id, e.target.value)}
+                            className="aq-catalog-picker"
                           >
-                            ✕
-                          </button>
-                        )}
-                      </div>
+                            <option value="">— Elegir del catálogo o escribir manual —</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.title} (Q {p.price.toFixed(2)})
+                              </option>
+                            ))}
+                          </select>
+                          <span className="aq-item-live-sub">
+                            {item.unitPrice > 0 ? formatMoney(editingQuote.currency, lineSub) : 'Por definir'}
+                          </span>
+                          {editingQuote.items.length > 1 && (
+                            <button
+                              type="button"
+                              className="aq-btn-action danger"
+                              onClick={() => handleRemoveQuoteItem(item.id)}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
 
-                      <div className="aq-item-editor-fields">
+                        <div className="aq-item-editor-fields">
+                          <input
+                            type="text"
+                            placeholder="Nombre del producto *"
+                            value={item.title}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
+                            required
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            placeholder="Cant."
+                            value={item.quantity}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { quantity: Math.max(1, Number(e.target.value) || 1) })}
+                            title="Cantidad"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="Precio Unit. (Q)"
+                            value={item.unitPrice}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })}
+                            title="Precio unitario en Quetzales"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            placeholder="Desc %"
+                            value={item.discountPercent || 0}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                            title="Porcentaje de descuento"
+                          />
+                        </div>
+
                         <input
                           type="text"
-                          placeholder="Nombre del producto *"
-                          value={item.title}
-                          onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
-                          required
-                        />
-                        <input
-                          type="number"
-                          min={1}
-                          placeholder="Cant."
-                          value={item.quantity}
-                          onChange={(e) => handleUpdateQuoteItem(item.id, { quantity: Math.max(1, Number(e.target.value) || 1) })}
-                          title="Cantidad"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          placeholder="Precio Unit. (Q)"
-                          value={item.unitPrice}
-                          onChange={(e) => handleUpdateQuoteItem(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })}
-                          title="Precio unitario en Quetzales"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          placeholder="Desc %"
-                          value={item.discountPercent || 0}
-                          onChange={(e) => handleUpdateQuoteItem(item.id, { discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                          title="Porcentaje de descuento"
+                          placeholder="Descripción corta (opcional)"
+                          value={item.description || ''}
+                          onChange={(e) => handleUpdateQuoteItem(item.id, { description: e.target.value })}
+                          className="aq-item-desc-input"
                         />
                       </div>
-
-                      <input
-                        type="text"
-                        placeholder="Descripción corta (opcional)"
-                        value={item.description || ''}
-                        onChange={(e) => handleUpdateQuoteItem(item.id, { description: e.target.value })}
-                        className="aq-item-desc-input"
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
 
                   <div className="aq-editor-total-bar">
-                    <span>Total estimado de la cotización:</span>
-                    <strong>{editingQuote.currency} {editingQuoteTotal.toLocaleString('es-GT', { minimumFractionDigits: 2 })}</strong>
+                    <span>
+                      {editingQuoteSummary?.hasPendingPrices
+                        ? `Total parcial (${editingQuoteSummary.pricedLinesCount}/${editingQuote.items.length} con precio):`
+                        : 'Total de la cotización:'}
+                    </span>
+                    <strong>
+                      {editingQuoteSummary
+                        ? formatMoney(editingQuote.currency, editingQuoteSummary.grandTotal)
+                        : `${editingQuote.currency} 0.00`}
+                    </strong>
                   </div>
                 </div>
 
@@ -770,7 +980,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
         <div className="admin-modal-overlay animate-fade-in">
           <div
             className="admin-mercado-modal animate-scale-up"
-            style={{ maxWidth: '640px' }}
+            style={{ maxWidth: '680px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-modal-header">
@@ -778,10 +988,12 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                 <span className="modal-title-icon">🏢</span>
                 <div>
                   <h3 className="admin-modal-title">
-                    {brands.some(b => b.id === editingBrand.id) ? `Editar: ${editingBrand.name}` : 'Nueva Marca / Proveedor / Socio'}
+                    {brands.some((b) => b.id === editingBrand.id)
+                      ? `Editar: ${editingBrand.name}`
+                      : 'Nueva Marca / Proveedor / Socio'}
                   </h3>
                   <span className="admin-modal-subtitle">
-                    Configura identidad cromática y cuenta bancaria para emitir cotizaciones
+                    Configura identidad visual, logotipo y cuenta bancaria para emitir cotizaciones
                   </span>
                 </div>
               </div>
@@ -797,15 +1009,28 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
             <form onSubmit={handleSaveBrand}>
               <div className="admin-modal-body-scroll" style={{ maxHeight: '72vh', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {/* Vista previa en vivo del encabezado de marca */}
-                <div
-                  className="aq-brand-live-preview"
-                  style={{
-                    background: `linear-gradient(125deg, ${editingBrand.colors.primary} 0%, ${editingBrand.colors.accent} 100%)`,
-                  }}
-                >
-                  <span className="aq-brand-role-tag">{editingBrand.roleLabel || BRAND_ROLE_LABELS[editingBrand.role]}</span>
-                  <strong>{editingBrand.name || 'Nombre de la Marca'}</strong>
-                  <small>{editingBrand.legalName || 'Razón Social, S.A.'}</small>
+                <div className="aq-brand-live-preview-wrap">
+                  <div
+                    className="aq-brand-live-tricolor"
+                    style={{
+                      background: `linear-gradient(90deg, ${editingBrand.colors.primary} 0% 52%, ${editingBrand.colors.accent} 52% 76%, ${editingBrand.colors.secondary} 76% 100%)`,
+                    }}
+                  />
+                  <div
+                    className="aq-brand-live-preview"
+                    style={{
+                      background: `linear-gradient(125deg, ${editingBrand.colors.primary} 0%, ${editingBrand.colors.accent} 100%)`,
+                    }}
+                  >
+                    <div className="aq-brand-banner-top">
+                      <span className="aq-brand-role-tag">{editingBrand.roleLabel || BRAND_ROLE_LABELS[editingBrand.role]}</span>
+                      {editingBrand.logoUrl && (
+                        <img src={editingBrand.logoUrl} alt="Logo" className="aq-brand-card-logo" />
+                      )}
+                    </div>
+                    <strong>{editingBrand.name || 'Nombre de la Marca'}</strong>
+                    <small>{editingBrand.legalName || 'Razón Social, S.A.'}</small>
+                  </div>
                 </div>
 
                 <div className="aq-form-grid-2">
@@ -836,15 +1061,53 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                   </div>
                 </div>
 
+                <div className="aq-form-grid-2">
+                  <div className="mercado-input-group">
+                    <label>Razón Social / A nombre de *</label>
+                    <input
+                      type="text"
+                      value={editingBrand.legalName}
+                      onChange={(e) => setEditingBrand({ ...editingBrand, legalName: e.target.value })}
+                      placeholder="Ej: LLUVIA DE IDEAS EDITORIAL, SOCIEDAD ANÓNIMA"
+                      required
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Eslogan / Descripción breve</label>
+                    <input
+                      type="text"
+                      value={editingBrand.tagline || ''}
+                      onChange={(e) => setEditingBrand({ ...editingBrand, tagline: e.target.value })}
+                      placeholder="Juegos culturales y literatura..."
+                    />
+                  </div>
+                </div>
+
                 <div className="mercado-input-group">
-                  <label>Razón Social / A nombre de *</label>
-                  <input
-                    type="text"
-                    value={editingBrand.legalName}
-                    onChange={(e) => setEditingBrand({ ...editingBrand, legalName: e.target.value })}
-                    placeholder="Ej: LLUVIA DE IDEAS EDITORIAL, SOCIEDAD ANÓNIMA"
-                    required
-                  />
+                  <label>Logotipo de la Marca (Opcional)</label>
+                  <div className="aq-logo-upload-row">
+                    <input
+                      type="text"
+                      value={editingBrand.logoUrl || ''}
+                      onChange={(e) => setEditingBrand({ ...editingBrand, logoUrl: e.target.value })}
+                      placeholder="https://... o sube una imagen"
+                    />
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={handleBrandLogoUpload}
+                    />
+                    <button
+                      type="button"
+                      className="aq-btn-action"
+                      onClick={() => logoInputRef.current?.click()}
+                      disabled={uploadingLogo}
+                    >
+                      {uploadingLogo ? '⏳…' : '📤 Subir Logo'}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="aq-form-grid-3">
@@ -887,6 +1150,15 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                   <strong>🏦 Datos para pagos y depósitos</strong>
                   <div className="aq-form-grid-2">
                     <div className="mercado-input-group">
+                      <label>Nombre del Banco (Opcional)</label>
+                      <input
+                        type="text"
+                        value={editingBrand.bankAccount.bankName || ''}
+                        onChange={(e) => setEditingBrand({ ...editingBrand, bankAccount: { ...editingBrand.bankAccount, bankName: e.target.value } })}
+                        placeholder="Ej: Banco Industrial, Banrural..."
+                      />
+                    </div>
+                    <div className="mercado-input-group">
                       <label>Número de cuenta *</label>
                       <input
                         type="text"
@@ -896,6 +1168,8 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                         required
                       />
                     </div>
+                  </div>
+                  <div className="aq-form-grid-2">
                     <div className="mercado-input-group">
                       <label>Tipo de cuenta *</label>
                       <input
@@ -906,20 +1180,29 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                         required
                       />
                     </div>
+                    <div className="mercado-input-group">
+                      <label>A nombre de *</label>
+                      <input
+                        type="text"
+                        value={editingBrand.bankAccount.accountHolder}
+                        onChange={(e) => setEditingBrand({ ...editingBrand, bankAccount: { ...editingBrand.bankAccount, accountHolder: e.target.value } })}
+                        placeholder="Nombre legal del titular de la cuenta"
+                        required
+                      />
+                    </div>
                   </div>
                   <div className="mercado-input-group">
-                    <label>A nombre de *</label>
+                    <label>Instrucciones de pago / depósito</label>
                     <input
                       type="text"
-                      value={editingBrand.bankAccount.accountHolder}
-                      onChange={(e) => setEditingBrand({ ...editingBrand, bankAccount: { ...editingBrand.bankAccount, accountHolder: e.target.value } })}
-                      placeholder="Nombre legal del titular de la cuenta"
-                      required
+                      value={editingBrand.bankAccount.notes || ''}
+                      onChange={(e) => setEditingBrand({ ...editingBrand, bankAccount: { ...editingBrand.bankAccount, notes: e.target.value } })}
+                      placeholder="Ej: Enviar boleta de depósito por WhatsApp..."
                     />
                   </div>
                 </div>
 
-                <div className="aq-form-grid-2">
+                <div className="aq-form-grid-3">
                   <div className="mercado-input-group">
                     <label>WhatsApp comercial</label>
                     <input
@@ -936,6 +1219,15 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       value={editingBrand.email || ''}
                       onChange={(e) => setEditingBrand({ ...editingBrand, email: e.target.value })}
                       placeholder="ventas@empresa.com"
+                    />
+                  </div>
+                  <div className="mercado-input-group">
+                    <label>Sitio web</label>
+                    <input
+                      type="text"
+                      value={editingBrand.website || ''}
+                      onChange={(e) => setEditingBrand({ ...editingBrand, website: e.target.value })}
+                      placeholder="www.volckan.com/mercado"
                     />
                   </div>
                 </div>

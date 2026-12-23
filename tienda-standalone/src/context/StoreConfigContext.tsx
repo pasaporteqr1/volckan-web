@@ -13,6 +13,8 @@ import { DEFAULT_CARNET_FORM_CONFIG } from '../data/carnetThemes';
 import {
   DEFAULT_BRAND_PROFILES,
   DEFAULT_QUOTATIONS,
+  QUOTATION_CACHE_VERSION,
+  BRAND_CACHE_VERSION,
   type BrandProfile,
   type Quotation,
 } from '../data/quotationData';
@@ -86,12 +88,22 @@ const StoreConfigContext = createContext<StoreConfigContextProps | undefined>(un
 const CATALOG_CACHE_VERSION = '2026-11-clean';
 
 export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Invalidar caché local obsoleta de productos/colecciones de ejemplo una sola vez
+  // Invalidar caché local obsoleta de productos/colecciones/cotizaciones/marcas al subir versión de esquema
   try {
-    if (typeof window !== 'undefined' && localStorage.getItem('store_catalog_schema_version') !== CATALOG_CACHE_VERSION) {
-      localStorage.removeItem('store_products_cache');
-      localStorage.removeItem('store_collections_cache');
-      localStorage.setItem('store_catalog_schema_version', CATALOG_CACHE_VERSION);
+    if (typeof window !== 'undefined') {
+      if (localStorage.getItem('store_catalog_schema_version') !== CATALOG_CACHE_VERSION) {
+        localStorage.removeItem('store_products_cache');
+        localStorage.removeItem('store_collections_cache');
+        localStorage.setItem('store_catalog_schema_version', CATALOG_CACHE_VERSION);
+      }
+      if (localStorage.getItem('store_quotations_schema_version') !== QUOTATION_CACHE_VERSION) {
+        localStorage.removeItem('store_quotations_cache');
+        localStorage.setItem('store_quotations_schema_version', QUOTATION_CACHE_VERSION);
+      }
+      if (localStorage.getItem('store_brands_schema_version') !== BRAND_CACHE_VERSION) {
+        localStorage.removeItem('store_brands_cache');
+        localStorage.setItem('store_brands_schema_version', BRAND_CACHE_VERSION);
+      }
     }
   } catch {}
 

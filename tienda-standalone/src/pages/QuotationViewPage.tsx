@@ -1,63 +1,34 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { toPng } from 'html-to-image';
-import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
 import { useStoreConfig } from '../context/StoreConfigContext';
 import { useAuth, isAuthorizedAdmin } from '../context/AuthContext';
 import {
   DEFAULT_BRAND_PROFILES,
   DEFAULT_QUOTATIONS,
-  computeQuotationLineTotal,
+  QUOTATION_STATUS_META,
+  addDaysIso,
+  amountToSpanishWords,
+  formatDateEs,
+  formatMoney,
+  resolveQuotationItemsAndTotals,
   type BrandProfile,
   type Quotation,
 } from '../data/quotationData';
+import { generateQuotationPdf } from '../utils/quotationPdf';
 import { soundEffects } from '../utils/soundEffects';
 import './QuotationViewPage.css';
-
-function formatDateEs(isoDate: string): string {
-  try {
-    const [y, m, d] = isoDate.split('-').map(Number);
-    const dt = new Date(y, (m || 1) - 1, d || 1);
-    return dt.toLocaleDateString('es-GT', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return isoDate;
-  }
-}
-
-function addDaysIso(isoDate: string, days: number): string {
-  try {
-    const [y, m, d] = isoDate.split('-').map(Number);
-    const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
-    const yyyy = dt.getFullYear();
-    const mm = String(dt.getMonth() + 1).padStart(2, '0');
-    const dd = String(dt.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  } catch {
-    return isoDate;
-  }
-}
-
-function formatMoney(currency: string, amount: number): string {
-  return `${currency} ${amount.toLocaleString('es-GT', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
 
 export default function QuotationViewPage() {
   const { quoteId } = useParams<{ quoteId?: string }>();
   const navigate = useNavigate();
   const { quotations, brands, products } = useStoreConfig();
   const { currentUser } = useAuth();
-  const quoteSheetRef = useRef<HTMLDivElement>(null);
 
   const [exportingPdf, setExportingPdf] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   const isAdmin = useMemo(() => {
     if (isAuthorizedAdmin(currentUser?.email)) return true;
@@ -72,8 +43,8 @@ export default function QuotationViewPage() {
     const pool = quotations.length > 0 ? quotations : DEFAULT_QUOTATIONS;
     if (quoteId) {
       const found =
-        pool.find(q => q.id === quoteId || q.quoteNumber.toLowerCase() === quoteId.toLowerCase()) ||
-        DEFAULT_QUOTATIONS.find(q => q.id === quoteId);
+        pool.find((q) => q.id === quoteId || q.quoteNumber.toLowerCase() === quoteId.toLowerCase()) ||
+        DEFAULT_QUOTATIONS.find((q) => q.id === quoteId);
       if (found) return found;
     }
     return pool[0] || DEFAULT_QUOTATIONS[0];
@@ -82,55 +53,22 @@ export default function QuotationViewPage() {
   const brand: BrandProfile = useMemo(() => {
     const pool = brands.length > 0 ? brands : DEFAULT_BRAND_PROFILES;
     return (
-      pool.find(b => b.id === quotation.brandId) ||
-      DEFAULT_BRAND_PROFILES.find(b => b.id === quotation.brandId) ||
+      pool.find((b) => b.id === quotation.brandId) ||
+      DEFAULT_BRAND_PROFILES.find((b) => b.id === quotation.brandId) ||
       pool[0] ||
       DEFAULT_BRAND_PROFILES[0]
     );
   }, [brands, quotation.brandId]);
 
-  // Enlaza dinámicamente foto/precio del catálogo si el ítem no tiene precio manual (>0)
-  const resolvedItems = useMemo(() => {
-    return quotation.items.map(item => {
-      let matchedProduct = item.productId
-        ? products.find(p => p.id === item.productId)
-        : undefined;
+  const { items: resolvedItems, totals } = useMemo(
+    () => resolveQuotationItemsAndTotals(quotation, products),
+    [quotation, products]
+  );
 
-      if (!matchedProduct && item.matchKeyword) {
-        const kw = item.matchKeyword.toLowerCase();
-        matchedProduct = products.find(p =>
-          p.title.toLowerCase().includes(kw) ||
-          (p.description && p.description.toLowerCase().includes(kw))
-        );
-      }
-
-      const unitPrice = item.unitPrice > 0 ? item.unitPrice : (matchedProduct?.price || 0);
-      const image = item.image || matchedProduct?.image;
-      const lineTotal = computeQuotationLineTotal(item, unitPrice);
-      const grossTotal = item.quantity * unitPrice;
-      const discountAmount = Math.max(0, grossTotal - lineTotal);
-
-      return {
-        ...item,
-        resolvedUnitPrice: unitPrice,
-        resolvedImage: image,
-        lineTotal,
-        grossTotal,
-        discountAmount,
-      };
-    });
-  }, [quotation.items, products]);
-
-  const totals = useMemo(() => {
-    const totalUnits = resolvedItems.reduce((acc, it) => acc + it.quantity, 0);
-    const subtotal = resolvedItems.reduce((acc, it) => acc + it.grossTotal, 0);
-    const totalDiscount = resolvedItems.reduce((acc, it) => acc + it.discountAmount, 0);
-    const grandTotal = resolvedItems.reduce((acc, it) => acc + it.lineTotal, 0);
-    const hasPendingPrices = resolvedItems.some(it => it.resolvedUnitPrice <= 0);
-    return { totalUnits, subtotal, totalDiscount, grandTotal, hasPendingPrices };
-  }, [resolvedItems]);
-
+  const statusMeta = QUOTATION_STATUS_META[quotation.status] || QUOTATION_STATUS_META.enviada;
   const validUntilIso = addDaysIso(quotation.issueDate, quotation.validDays || 15);
+  const showDiscountCol = resolvedItems.some((it) => (it.discountPercent || 0) > 0);
+  const hasDeposit = Boolean(quotation.depositPercent && quotation.depositPercent > 0 && totals.hasAnyPrice);
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') {
@@ -140,6 +78,25 @@ export default function QuotationViewPage() {
     const pathname = window.location.pathname.replace(/\/$/, '');
     return `${origin}${pathname}/#/cotizacion/${quotation.id}`;
   }, [quotation.id]);
+
+  // Genera QR de verificación en línea
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(shareUrl, {
+      margin: 1,
+      width: 180,
+      color: { dark: '#0f172a', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [shareUrl]);
 
   const handleCopyLink = async () => {
     soundEffects.playClick();
@@ -162,56 +119,17 @@ export default function QuotationViewPage() {
   };
 
   const handleDownloadPdf = async () => {
-    if (!quoteSheetRef.current || exportingPdf) return;
+    if (exportingPdf) return;
     soundEffects.playClick();
     setExportingPdf(true);
     try {
-      const node = quoteSheetRef.current;
-      const dataUrl = await toPng(node, {
-        pixelRatio: 2,
-        backgroundColor: '#ffffff',
-        cacheBust: true,
-        filter: (el) => {
-          if (el instanceof HTMLElement && el.dataset.noPdf === 'true') {
-            return false;
-          }
-          return true;
-        },
+      await generateQuotationPdf({
+        quotation,
+        brand,
+        items: resolvedItems,
+        totals,
+        shareUrl,
       });
-
-      const img = new Image();
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = reject;
-        img.src = dataUrl;
-      });
-
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'letter',
-      });
-
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 8;
-      const maxW = pageW - margin * 2;
-      const maxH = pageH - margin * 2;
-
-      const imgRatio = img.width / img.height;
-      let renderW = maxW;
-      let renderH = renderW / imgRatio;
-
-      if (renderH > maxH) {
-        renderH = maxH;
-        renderW = renderH * imgRatio;
-      }
-
-      const xOffset = (pageW - renderW) / 2;
-      pdf.addImage(dataUrl, 'PNG', xOffset, margin, renderW, renderH, undefined, 'FAST');
-
-      const safeClient = quotation.clientName.replace(/[^a-zA-Z0-9_-]+/g, '-');
-      pdf.save(`Cotizacion-${quotation.quoteNumber}-${safeClient}.pdf`);
       soundEffects.playSuccessFanfare();
     } catch (err) {
       console.error('Error generando PDF de cotización:', err);
@@ -223,9 +141,9 @@ export default function QuotationViewPage() {
 
   const whatsappUrl = useMemo(() => {
     const phone = (brand.whatsapp || '50246741239').replace(/[^0-9]/g, '');
-    const totalStr = totals.hasPendingPrices
-      ? 'por confirmar'
-      : formatMoney(quotation.currency, totals.grandTotal);
+    const totalStr = totals.hasAnyPrice
+      ? `${formatMoney(quotation.currency, totals.grandTotal)}${totals.hasPendingPrices ? ' (parcial confirmado)' : ''}`
+      : 'por confirmar';
     const msg =
       `Hola *${brand.name}*, revisé la cotización *${quotation.quoteNumber}* para *${quotation.clientName}* (${totals.totalUnits} unidades · Total: ${totalStr}) emitida desde volckan.mercado.\n\n` +
       `Enlace: ${shareUrl}\n\nDeseo confirmar / consultar detalles.`;
@@ -240,7 +158,7 @@ export default function QuotationViewPage() {
 
   return (
     <div className="quote-page-shell" style={themeVars}>
-      {/* Barra de acciones flotante (oculta al imprimir o exportar PDF) */}
+      {/* Barra de acciones flotante (oculta al imprimir) */}
       <div className="quote-action-toolbar no-print">
         <div className="quote-toolbar-left">
           <button
@@ -304,8 +222,8 @@ export default function QuotationViewPage() {
         </div>
       </div>
 
-      {/* Hoja Comercial de Cotización (exportable a PDF) */}
-      <article className="quote-commercial-sheet" ref={quoteSheetRef}>
+      {/* Hoja Comercial de Cotización */}
+      <article className="quote-commercial-sheet">
         {/* Franja decorativa superior tricolor de la marca */}
         <div className="quote-tricolor-strip">
           <span className="strip-seg primary" />
@@ -338,7 +256,19 @@ export default function QuotationViewPage() {
           </div>
 
           <div className="quote-meta-card">
-            <span className="quote-doc-label">COTIZACIÓN COMERCIAL</span>
+            <div className="quote-meta-top-row">
+              <span className="quote-doc-label">COTIZACIÓN COMERCIAL</span>
+              <span
+                className="quote-meta-status-pill"
+                style={{
+                  background: statusMeta.bg,
+                  color: statusMeta.text,
+                  borderColor: statusMeta.border,
+                }}
+              >
+                {statusMeta.label}
+              </span>
+            </div>
             <strong className="quote-doc-number">{quotation.quoteNumber}</strong>
             <div className="quote-meta-dates">
               <div>
@@ -377,7 +307,9 @@ export default function QuotationViewPage() {
               </div>
               <div className="q-stat">
                 <span className="q-stat-val">{resolvedItems.length}</span>
-                <span className="q-stat-lbl">Líneas de producto</span>
+                <span className="q-stat-lbl">
+                  {resolvedItems.length === 1 ? 'Línea' : 'Líneas'}
+                </span>
               </div>
               <div className="q-stat">
                 <span className="q-stat-val">{quotation.validDays} días</span>
@@ -396,6 +328,7 @@ export default function QuotationViewPage() {
                 <th className="col-desc">Producto / Descripción</th>
                 <th className="col-qty">Cant.</th>
                 <th className="col-unit">Precio Unit.</th>
+                {showDiscountCol && <th className="col-disc">Desc.</th>}
                 <th className="col-sub">Subtotal</th>
               </tr>
             </thead>
@@ -417,11 +350,21 @@ export default function QuotationViewPage() {
                         {item.description && (
                           <p className="quote-item-desc">{item.description}</p>
                         )}
-                        {item.discountPercent && item.discountPercent > 0 ? (
-                          <span className="quote-item-disc-badge">
-                            -{item.discountPercent}% descuento especial
+                        <div className="quote-item-inline-meta">
+                          <span className="quote-item-unit-mobile">
+                            {item.resolvedUnitPrice > 0
+                              ? `${formatMoney(quotation.currency, item.resolvedUnitPrice)} c/u`
+                              : 'Precio por definir'}
                           </span>
-                        ) : null}
+                          {item.isPriceFromCatalog && (
+                            <span className="quote-catalog-badge">Precio catálogo</span>
+                          )}
+                          {item.discountPercent && item.discountPercent > 0 ? (
+                            <span className="quote-item-disc-badge">
+                              -{item.discountPercent}% desc.
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -433,10 +376,19 @@ export default function QuotationViewPage() {
                       ? formatMoney(quotation.currency, item.resolvedUnitPrice)
                       : <span className="quote-price-pending">Por definir</span>}
                   </td>
+                  {showDiscountCol && (
+                    <td className="col-disc">
+                      {item.discountPercent && item.discountPercent > 0 ? (
+                        <span className="quote-item-disc-badge">-{item.discountPercent}%</span>
+                      ) : (
+                        <span className="quote-price-pending">—</span>
+                      )}
+                    </td>
+                  )}
                   <td className="col-sub">
                     {item.resolvedUnitPrice > 0
                       ? <strong>{formatMoney(quotation.currency, item.lineTotal)}</strong>
-                      : <span className="quote-price-pending">—</span>}
+                      : <span className="quote-price-pending">Por definir</span>}
                   </td>
                 </tr>
               ))}
@@ -465,7 +417,6 @@ export default function QuotationViewPage() {
                   <strong className="bank-account-num">{brand.bankAccount.accountNumber}</strong>
                   <button
                     type="button"
-                    data-no-pdf="true"
                     className="btn-copy-acct no-print"
                     onClick={handleCopyAccount}
                     title="Copiar número de cuenta"
@@ -493,62 +444,116 @@ export default function QuotationViewPage() {
 
           {/* Totales */}
           <div className="quote-totals-card">
-            <div className="quote-total-row">
-              <span>Subtotal ({totals.totalUnits} uds.)</span>
-              <strong>
-                {totals.hasPendingPrices
-                  ? 'Por definir'
-                  : formatMoney(quotation.currency, totals.subtotal)}
-              </strong>
-            </div>
-
-            {totals.totalDiscount > 0 && (
-              <div className="quote-total-row discount">
-                <span>Descuento por volumen</span>
-                <strong>- {formatMoney(quotation.currency, totals.totalDiscount)}</strong>
+            <div className="quote-totals-breakdown">
+              <div className="quote-total-row">
+                <span>
+                  {totals.hasPendingPrices
+                    ? `Subtotal (${totals.pricedLinesCount}/${resolvedItems.length} con precio)`
+                    : `Subtotal (${totals.totalUnits} uds.)`}
+                </span>
+                <strong>
+                  {totals.hasAnyPrice
+                    ? formatMoney(quotation.currency, totals.subtotal)
+                    : 'Por definir'}
+                </strong>
               </div>
-            )}
+
+              {totals.totalDiscount > 0 && (
+                <div className="quote-total-row discount">
+                  <span>Descuento por volumen</span>
+                  <strong>- {formatMoney(quotation.currency, totals.totalDiscount)}</strong>
+                </div>
+              )}
+
+              {hasDeposit && (
+                <>
+                  <div className="quote-total-row deposit">
+                    <span>Anticipo sugerido ({quotation.depositPercent}%)</span>
+                    <strong>{formatMoney(quotation.currency, totals.depositAmount)}</strong>
+                  </div>
+                  <div className="quote-total-row">
+                    <span>Saldo contra entrega</span>
+                    <strong>{formatMoney(quotation.currency, totals.balanceAmount)}</strong>
+                  </div>
+                </>
+              )}
+            </div>
 
             <div className="quote-grand-total-box">
               <div>
-                <span className="grand-lbl">TOTAL A INVERTIR</span>
-                <span className="grand-curr">Quetzales (GTQ)</span>
+                <span className="grand-lbl">
+                  {totals.hasPendingPrices ? 'TOTAL PARCIAL CONFIRMADO' : 'TOTAL A INVERTIR'}
+                </span>
+                <span className="grand-curr">
+                  {totals.hasPendingPrices
+                    ? `${totals.pendingLinesCount} línea(s) por cotizar`
+                    : 'Quetzales (GTQ)'}
+                </span>
               </div>
               <strong className="grand-val">
-                {totals.hasPendingPrices
-                  ? 'Por confirmar'
-                  : formatMoney(quotation.currency, totals.grandTotal)}
+                {totals.hasAnyPrice
+                  ? formatMoney(quotation.currency, totals.grandTotal)
+                  : 'Por confirmar'}
               </strong>
             </div>
 
-            {totals.hasPendingPrices && (
-              <p className="quote-pending-hint" data-no-pdf="true">
-                💡 Asigna el precio unitario desde <strong>Panel → Cotizador & Marcas</strong> para calcular el total automáticamente.
+            {!totals.hasPendingPrices && totals.hasAnyPrice && (
+              <div className="quote-amount-words">
+                <strong>SON:</strong> {amountToSpanishWords(totals.grandTotal)}
+              </div>
+            )}
+
+            {totals.hasPendingPrices && isAdmin && (
+              <p className="quote-pending-hint no-print">
+                💡 Falta definir precio en <strong>{totals.pendingLinesCount}</strong> línea(s). Puedes completarlo desde <strong>Editar Cotización</strong>.
               </p>
             )}
           </div>
         </section>
 
-        {/* Condiciones Comerciales y Notas */}
-        {(quotation.deliveryTime || quotation.paymentTerms || quotation.notes) && (
-          <section className="quote-terms-section">
-            {quotation.deliveryTime && (
-              <div className="quote-term-item">
-                <strong>🚚 Tiempo de entrega:</strong> {quotation.deliveryTime}
-              </div>
-            )}
-            {quotation.paymentTerms && (
-              <div className="quote-term-item">
-                <strong>💳 Condiciones de pago:</strong> {quotation.paymentTerms}
-              </div>
-            )}
-            {quotation.notes && (
-              <div className="quote-term-item">
-                <strong>📝 Observaciones:</strong> {quotation.notes}
+        {/* Condiciones Comerciales + QR de Verificación */}
+        {(quotation.deliveryTime || quotation.paymentTerms || quotation.notes || qrDataUrl) && (
+          <section className="quote-terms-qr-grid">
+            <div className="quote-terms-section">
+              {quotation.deliveryTime && (
+                <div className="quote-term-item">
+                  <strong>🚚 Tiempo de entrega:</strong> {quotation.deliveryTime}
+                </div>
+              )}
+              {quotation.paymentTerms && (
+                <div className="quote-term-item">
+                  <strong>💳 Condiciones de pago:</strong> {quotation.paymentTerms}
+                </div>
+              )}
+              {quotation.notes && (
+                <div className="quote-term-item">
+                  <strong>📝 Observaciones:</strong> {quotation.notes}
+                </div>
+              )}
+            </div>
+
+            {qrDataUrl && (
+              <div className="quote-qr-box">
+                <img src={qrDataUrl} alt="QR verificación cotización" className="quote-qr-img" />
+                <span className="quote-qr-lbl">Ver cotización en línea</span>
               </div>
             )}
           </section>
         )}
+
+        {/* Bloque de Firmas (formalidad para PDF / Impresión) */}
+        <section className="quote-signatures-grid">
+          <div className="quote-sig-col">
+            <div className="quote-sig-line" />
+            <strong>{brand.name}</strong>
+            <span>Emitido por · {brand.roleLabel}</span>
+          </div>
+          <div className="quote-sig-col">
+            <div className="quote-sig-line" />
+            <strong>{quotation.clientName}</strong>
+            <span>Aceptación · Firma y sello</span>
+          </div>
+        </section>
 
         {/* Pie de página comercial */}
         <footer className="quote-sheet-footer">
@@ -560,7 +565,7 @@ export default function QuotationViewPage() {
             </span>
           </div>
           <div className="quote-footer-powered">
-            Cotizador Oficial · <strong>volckan.mercado</strong> (www.volckan.com/mercado)
+            Cotizador Oficial · <strong>volckan.mercado</strong> ({brand.website || 'www.volckan.com/mercado'})
           </div>
         </footer>
       </article>

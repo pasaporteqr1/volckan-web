@@ -95,17 +95,85 @@
   color: #0f172a;
 }
 
-.aq-status-pill {
-  padding: 3px 9px;
+.aq-status-select {
+  padding: 4px 8px;
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
+  border: 1px solid transparent;
+  cursor: pointer;
+  outline: none;
 }
-.aq-status-pill.enviada { background: #e0f2fe; color: #0369a1; }
-.aq-status-pill.aprobada { background: #ecfdf5; color: #047857; }
-.aq-status-pill.borrador { background: #f1f5f9; color: #475569; }
-.aq-status-pill.vencida { background: #fef2f2; color: #b91c1c; }
+.aq-status-select.enviada { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+.aq-status-select.aprobada { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+.aq-status-select.borrador { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+.aq-status-select.vencida { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+
+.aq-pending-lbl {
+  color: #64748b;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.aq-btn-action.wa {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+.aq-btn-action.wa:hover {
+  background: #d1fae5;
+}
+
+.aq-brand-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aq-brand-card-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 3px;
+}
+
+.aq-brand-live-preview-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.aq-brand-live-tricolor {
+  height: 5px;
+  width: 100%;
+}
+
+.aq-form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.aq-item-live-sub {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--brand-navy, #182442);
+  white-space: nowrap;
+}
+
+.aq-logo-upload-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.aq-logo-upload-row input[type="text"] {
+  flex: 1;
+}
 
 .aq-brand-chip {
   display: inline-flex;
@@ -414,6 +482,7 @@
 @media (max-width: 680px) {
   .aq-form-grid-2,
   .aq-form-grid-3,
+  .aq-form-grid-4,
   .aq-item-editor-fields {
     grid-template-columns: 1fr;
   }

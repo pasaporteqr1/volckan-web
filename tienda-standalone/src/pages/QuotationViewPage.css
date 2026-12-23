@@ -226,13 +226,30 @@
   backdrop-filter: blur(8px);
 }
 
+.quote-meta-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .quote-doc-label {
   display: block;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   opacity: 0.85;
-  margin-bottom: 4px;
+}
+
+.quote-meta-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
 }
 
 .quote-doc-number {
@@ -396,11 +413,17 @@
   text-align: center;
 }
 
+.quote-items-table th.col-disc,
+.quote-items-table td.col-disc {
+  width: 78px;
+  text-align: center;
+}
+
 .quote-items-table th.col-unit,
 .quote-items-table td.col-unit,
 .quote-items-table th.col-sub,
 .quote-items-table td.col-sub {
-  width: 140px;
+  width: 136px;
   text-align: right;
   white-space: nowrap;
 }
@@ -451,9 +474,36 @@
   line-height: 1.35;
 }
 
+.quote-item-inline-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.quote-item-unit-mobile {
+  display: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+.quote-catalog-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
 .quote-item-disc-badge {
   display: inline-block;
-  margin-top: 4px;
   font-size: 0.7rem;
   font-weight: 800;
   color: #047857;
@@ -679,19 +729,112 @@
   line-height: 1.35;
 }
 
-/* Condiciones */
+.quote-totals-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quote-total-row.deposit strong {
+  color: var(--q-primary);
+}
+
+.quote-amount-words {
+  font-size: 0.72rem;
+  color: var(--q-primary);
+  background: #f5f3ff;
+  background: color-mix(in srgb, var(--q-primary) 7%, #ffffff);
+  border: 1px solid #ddd6fe;
+  border-color: color-mix(in srgb, var(--q-primary) 26%, #e2e8f0);
+  border-radius: 9px;
+  padding: 7px 10px;
+  line-height: 1.35;
+}
+
+/* Condiciones + QR */
+.quote-terms-qr-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  margin: 0 34px 20px;
+  align-items: stretch;
+}
+
 .quote-terms-section {
-  margin: 0 34px 22px;
+  margin: 0;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
   font-size: 0.8rem;
   color: #334155;
   line-height: 1.45;
+}
+
+.quote-qr-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 118px;
+}
+
+.quote-qr-img {
+  width: 82px;
+  height: 82px;
+  display: block;
+}
+
+.quote-qr-lbl {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* Firmas */
+.quote-signatures-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 36px;
+  padding: 18px 48px 24px;
+}
+
+.quote-sig-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.quote-sig-line {
+  width: 100%;
+  max-width: 240px;
+  height: 1px;
+  background: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.quote-sig-col strong {
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.quote-sig-col span {
+  font-size: 0.7rem;
+  color: #64748b;
 }
 
 /* Pie de hoja */
@@ -724,9 +867,14 @@
     padding-left: 18px;
     padding-right: 18px;
   }
-  .quote-terms-section {
+  .quote-terms-qr-grid {
     margin-left: 18px;
     margin-right: 18px;
+    grid-template-columns: 1fr;
+  }
+  .quote-signatures-grid {
+    padding: 14px 20px 20px;
+    gap: 20px;
   }
   .quote-sheet-footer {
     padding: 14px 18px;
@@ -736,8 +884,13 @@
     grid-template-columns: 1fr;
   }
   .quote-items-table th.col-unit,
-  .quote-items-table td.col-unit {
+  .quote-items-table td.col-unit,
+  .quote-items-table th.col-disc,
+  .quote-items-table td.col-disc {
     display: none;
+  }
+  .quote-item-unit-mobile {
+    display: inline-block;
   }
 }
 
