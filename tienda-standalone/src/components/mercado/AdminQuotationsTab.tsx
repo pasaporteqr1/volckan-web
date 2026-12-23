@@ -24,6 +24,20 @@ interface AdminQuotationsTabProps {
   onShowToast: (msg: string) => void;
 }
 
+const extractGtLocalDigits = (raw?: string): string => {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (digits.startsWith('502') && digits.length > 8) {
+    return digits.slice(3, 11);
+  }
+  return digits.slice(0, 8);
+};
+
+const formatGtLocalDisplay = (digits: string): string => {
+  const clean = digits.replace(/\D/g, '').slice(0, 8);
+  if (clean.length > 4) return `${clean.slice(0, 4)}-${clean.slice(4)}`;
+  return clean;
+};
+
 const createEmptyBrand = (): BrandProfile => ({
   id: `brand-${Date.now()}`,
   name: '',
@@ -668,8 +682,8 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
       {editingQuote && createPortal(
         <div className="admin-modal-overlay animate-fade-in">
           <div
-            className="admin-mercado-modal animate-scale-up"
-            style={{ maxWidth: '860px' }}
+            className="admin-mercado-modal aq-modal animate-scale-up"
+            style={{ maxWidth: '820px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-modal-header">
@@ -682,7 +696,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       : 'Nueva Cotización Comercial'}
                   </h3>
                   <span className="admin-modal-subtitle">
-                    Selecciona la marca emisora, datos del cliente y artículos para generar el enlace y PDF
+                    Configura emisor, cliente, artículos y descuentos para generar el enlace y PDF
                   </span>
                 </div>
               </div>
@@ -695,141 +709,160 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
               </button>
             </div>
 
-            <form onSubmit={handleSaveQuote}>
-              <div className="admin-modal-body-scroll" style={{ maxHeight: '72vh', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div className="aq-form-grid-3">
-                  <div className="mercado-input-group">
-                    <label>Marca / Proveedor Emisor *</label>
-                    <select
-                      value={editingQuote.brandId}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, brandId: e.target.value })}
-                    >
-                      {brands.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.roleLabel})
-                        </option>
-                      ))}
-                    </select>
+            <form onSubmit={handleSaveQuote} className="aq-modal-form">
+              <div className="admin-modal-body-scroll aq-modal-scroll">
+                {/* SECCIÓN 1: EMISOR Y DOCUMENTO */}
+                <div className="aq-section-card">
+                  <div className="aq-section-title">🏢 Emisor y Documento</div>
+                  <div className="aq-form-grid-3">
+                    <div className="aq-field">
+                      <label>Marca / Proveedor Emisor *</label>
+                      <select
+                        value={editingQuote.brandId}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, brandId: e.target.value })}
+                      >
+                        {brands.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name} ({b.roleLabel})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="aq-field">
+                      <label>Número de Cotización *</label>
+                      <input
+                        type="text"
+                        value={editingQuote.quoteNumber}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, quoteNumber: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Estado</label>
+                      <select
+                        value={editingQuote.status}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, status: e.target.value as QuotationStatus })}
+                      >
+                        <option value="borrador">Borrador</option>
+                        <option value="enviada">Enviada</option>
+                        <option value="aprobada">Aprobada</option>
+                        <option value="vencida">Vencida</option>
+                      </select>
+                    </div>
                   </div>
-                  <div className="mercado-input-group">
-                    <label>Número de Cotización *</label>
-                    <input
-                      type="text"
-                      value={editingQuote.quoteNumber}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, quoteNumber: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Emitida vía</label>
-                    <input
-                      type="text"
-                      value={editingQuote.issuedVia}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, issuedVia: e.target.value })}
-                      placeholder="volckan.mercado · Tienda en Línea"
-                    />
+
+                  <div className="aq-form-grid-4">
+                    <div className="aq-field">
+                      <label>Fecha de emisión</label>
+                      <input
+                        type="date"
+                        value={editingQuote.issueDate}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, issueDate: e.target.value })}
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Vigencia (días)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={editingQuote.validDays}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, validDays: Number(e.target.value) || 15 })}
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Anticipo (%)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={editingQuote.depositPercent ?? 0}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, depositPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                        title="Porcentaje de anticipo sugerido (0 para ocultar)"
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Emitida vía</label>
+                      <input
+                        type="text"
+                        value={editingQuote.issuedVia}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, issuedVia: e.target.value })}
+                        placeholder="volckan.mercado"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="aq-form-grid-2">
-                  <div className="mercado-input-group">
-                    <label>Cliente / Institución *</label>
-                    <input
-                      type="text"
-                      value={editingQuote.clientName}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, clientName: e.target.value })}
-                      placeholder="Ej: Caja Lúdica"
-                      required
-                    />
+                {/* SECCIÓN 2: DATOS DEL CLIENTE */}
+                <div className="aq-section-card">
+                  <div className="aq-section-title">👤 Datos del Cliente</div>
+                  <div className="aq-form-grid-2">
+                    <div className="aq-field">
+                      <label>Cliente / Institución *</label>
+                      <input
+                        type="text"
+                        value={editingQuote.clientName}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, clientName: e.target.value })}
+                        placeholder="Ej: Caja Lúdica"
+                        required
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Contacto / Atención a</label>
+                      <input
+                        type="text"
+                        value={editingQuote.clientContact || ''}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, clientContact: e.target.value })}
+                        placeholder="Nombre o departamento"
+                      />
+                    </div>
                   </div>
-                  <div className="mercado-input-group">
-                    <label>Contacto / Atención a</label>
-                    <input
-                      type="text"
-                      value={editingQuote.clientContact || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, clientContact: e.target.value })}
-                      placeholder="Nombre o departamento"
-                    />
+
+                  <div className="aq-form-grid-3">
+                    <div className="aq-field">
+                      <label>NIT del Cliente</label>
+                      <input
+                        type="text"
+                        value={editingQuote.clientNit || ''}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, clientNit: e.target.value })}
+                        placeholder="Ej: C/F o número de NIT"
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Teléfono Cliente</label>
+                      <div className="aq-phone-wrap">
+                        <span className="aq-phone-prefix">🇬🇹 +502</span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={9}
+                          value={formatGtLocalDisplay(extractGtLocalDigits(editingQuote.clientPhone))}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+                            setEditingQuote({
+                              ...editingQuote,
+                              clientPhone: digits ? `+502 ${formatGtLocalDisplay(digits)}` : '',
+                            });
+                          }}
+                          placeholder="5555-5555"
+                        />
+                      </div>
+                    </div>
+                    <div className="aq-field">
+                      <label>Correo Cliente</label>
+                      <input
+                        type="email"
+                        value={editingQuote.clientEmail || ''}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, clientEmail: e.target.value })}
+                        placeholder="compras@cliente.org"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="aq-form-grid-3">
-                  <div className="mercado-input-group">
-                    <label>NIT del Cliente</label>
-                    <input
-                      type="text"
-                      value={editingQuote.clientNit || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, clientNit: e.target.value })}
-                      placeholder="Ej: C/F o número de NIT"
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Teléfono Cliente</label>
-                    <input
-                      type="text"
-                      value={editingQuote.clientPhone || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, clientPhone: e.target.value })}
-                      placeholder="Ej: 5555-5555"
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Correo Cliente</label>
-                    <input
-                      type="email"
-                      value={editingQuote.clientEmail || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, clientEmail: e.target.value })}
-                      placeholder="compras@cliente.org"
-                    />
-                  </div>
-                </div>
-
-                <div className="aq-form-grid-4">
-                  <div className="mercado-input-group">
-                    <label>Fecha de emisión</label>
-                    <input
-                      type="date"
-                      value={editingQuote.issueDate}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, issueDate: e.target.value })}
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Vigencia (días)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={editingQuote.validDays}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, validDays: Number(e.target.value) || 15 })}
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Anticipo (%)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={editingQuote.depositPercent ?? 0}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, depositPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                      title="Porcentaje de anticipo sugerido (0 para ocultar)"
-                    />
-                  </div>
-                  <div className="mercado-input-group">
-                    <label>Estado</label>
-                    <select
-                      value={editingQuote.status}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, status: e.target.value as QuotationStatus })}
-                    >
-                      <option value="borrador">Borrador</option>
-                      <option value="enviada">Enviada</option>
-                      <option value="aprobada">Aprobada</option>
-                      <option value="vencida">Vencida</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Líneas de productos */}
+                {/* SECCIÓN 3: ARTÍCULOS COTIZADOS */}
                 <div className="aq-items-editor-box">
                   <div className="aq-items-editor-head">
-                    <strong>📦 Artículos cotizados</strong>
+                    <strong>📦 Artículos cotizados ({editingQuote.items.length})</strong>
                     <button
                       type="button"
                       className="aq-btn-action primary"
@@ -862,7 +895,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                           <span className="aq-item-live-sub">
                             {item.unitPrice > 0
                               ? discPerUnit > 0
-                                ? `${formatMoney(editingQuote.currency, netUnit)} c/u · ${formatMoney(editingQuote.currency, lineSub)}`
+                                ? `${formatMoney(editingQuote.currency, netUnit)} c/u → ${formatMoney(editingQuote.currency, lineSub)}`
                                 : formatMoney(editingQuote.currency, lineSub)
                               : 'Por definir'}
                           </span>
@@ -871,25 +904,27 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                               type="button"
                               className="aq-btn-action danger"
                               onClick={() => handleRemoveQuoteItem(item.id)}
+                              title="Quitar línea"
                             >
                               ✕
                             </button>
                           )}
                         </div>
 
-                        <div className="aq-item-editor-fields-5">
-                          <div className="aq-mini-field title">
-                            <label>Producto *</label>
-                            <input
-                              type="text"
-                              placeholder="Nombre del producto"
-                              value={item.title}
-                              onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
-                              required
-                            />
-                          </div>
+                        <div className="aq-mini-field">
+                          <label>Nombre del producto *</label>
+                          <input
+                            type="text"
+                            placeholder="Ej: Lotería de las Leyendas"
+                            value={item.title}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
+                            required
+                          />
+                        </div>
+
+                        <div className="aq-item-num-grid-4">
                           <div className="aq-mini-field">
-                            <label>Cant.</label>
+                            <label>Cantidad</label>
                             <input
                               type="number"
                               min={1}
@@ -898,7 +933,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                             />
                           </div>
                           <div className="aq-mini-field">
-                            <label>P. Public. (Q)</label>
+                            <label>P. Publicado (Q)</label>
                             <input
                               type="number"
                               min={0}
@@ -909,7 +944,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                             />
                           </div>
                           <div className="aq-mini-field">
-                            <label>Desc. Q c/u</label>
+                            <label>Desc. fijo (Q c/u)</label>
                             <input
                               type="number"
                               min={0}
@@ -920,7 +955,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                             />
                           </div>
                           <div className="aq-mini-field">
-                            <label>Desc. %</label>
+                            <label>Desc. adicional (%)</label>
                             <input
                               type="number"
                               min={0}
@@ -932,57 +967,84 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                           </div>
                         </div>
 
-                        <input
-                          type="text"
-                          placeholder="Descripción corta (opcional)"
-                          value={item.description || ''}
-                          onChange={(e) => handleUpdateQuoteItem(item.id, { description: e.target.value })}
-                          className="aq-item-desc-input"
-                        />
+                        <div className="aq-mini-field">
+                          <label>Descripción del artículo (opcional)</label>
+                          <textarea
+                            rows={2}
+                            placeholder="Detalles, edición, presentación o contenido incluido..."
+                            value={item.description || ''}
+                            onChange={(e) => handleUpdateQuoteItem(item.id, { description: e.target.value })}
+                            className="aq-item-desc-textarea"
+                          />
+                        </div>
                       </div>
                     );
                   })}
 
-                  <div className="aq-editor-total-bar">
-                    <span>
-                      {editingQuoteSummary?.hasPendingPrices
-                        ? `Total parcial (${editingQuoteSummary.pricedLinesCount}/${editingQuote.items.length} con precio):`
-                        : 'Total de la cotización:'}
-                    </span>
-                    <strong>
-                      {editingQuoteSummary
-                        ? formatMoney(editingQuote.currency, editingQuoteSummary.grandTotal)
-                        : `${editingQuote.currency} 0.00`}
-                    </strong>
+                  <div className="aq-editor-summary-box">
+                    {editingQuoteSummary && editingQuoteSummary.totalDiscount > 0 && (
+                      <div className="aq-editor-summary-row">
+                        <span>Subtotal publicado:</span>
+                        <span>{formatMoney(editingQuote.currency, editingQuoteSummary.subtotal)}</span>
+                      </div>
+                    )}
+                    {editingQuoteSummary && editingQuoteSummary.totalDiscount > 0 && (
+                      <div className="aq-editor-summary-row discount">
+                        <span>Descuento total aplicado:</span>
+                        <strong>- {formatMoney(editingQuote.currency, editingQuoteSummary.totalDiscount)}</strong>
+                      </div>
+                    )}
+                    {editingQuoteSummary && (editingQuote.depositPercent || 0) > 0 && editingQuoteSummary.hasAnyPrice && (
+                      <div className="aq-editor-summary-row">
+                        <span>Anticipo sugerido ({editingQuote.depositPercent}%):</span>
+                        <span>{formatMoney(editingQuote.currency, editingQuoteSummary.depositAmount)}</span>
+                      </div>
+                    )}
+                    <div className="aq-editor-total-bar">
+                      <span>
+                        {editingQuoteSummary?.hasPendingPrices
+                          ? `Total parcial (${editingQuoteSummary.pricedLinesCount}/${editingQuote.items.length} con precio):`
+                          : 'Total de la cotización:'}
+                      </span>
+                      <strong>
+                        {editingQuoteSummary
+                          ? formatMoney(editingQuote.currency, editingQuoteSummary.grandTotal)
+                          : `${editingQuote.currency} 0.00`}
+                      </strong>
+                    </div>
                   </div>
                 </div>
 
-                <div className="aq-form-grid-2">
-                  <div className="mercado-input-group">
-                    <label>Tiempo de entrega</label>
-                    <input
-                      type="text"
-                      value={editingQuote.deliveryTime || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, deliveryTime: e.target.value })}
-                    />
+                {/* SECCIÓN 4: CONDICIONES COMERCIALES */}
+                <div className="aq-section-card">
+                  <div className="aq-section-title">📋 Condiciones Comerciales y Notas</div>
+                  <div className="aq-form-grid-2">
+                    <div className="aq-field">
+                      <label>Tiempo de entrega</label>
+                      <input
+                        type="text"
+                        value={editingQuote.deliveryTime || ''}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, deliveryTime: e.target.value })}
+                      />
+                    </div>
+                    <div className="aq-field">
+                      <label>Condiciones de pago</label>
+                      <input
+                        type="text"
+                        value={editingQuote.paymentTerms || ''}
+                        onChange={(e) => setEditingQuote({ ...editingQuote, paymentTerms: e.target.value })}
+                      />
+                    </div>
                   </div>
-                  <div className="mercado-input-group">
-                    <label>Condiciones de pago</label>
-                    <input
-                      type="text"
-                      value={editingQuote.paymentTerms || ''}
-                      onChange={(e) => setEditingQuote({ ...editingQuote, paymentTerms: e.target.value })}
-                    />
-                  </div>
-                </div>
 
-                <div className="mercado-input-group">
-                  <label>Observaciones / Notas</label>
-                  <textarea
-                    rows={2}
-                    value={editingQuote.notes || ''}
-                    onChange={(e) => setEditingQuote({ ...editingQuote, notes: e.target.value })}
-                  />
+                  <div className="aq-field">
+                    <label>Observaciones / Notas</label>
+                    <textarea
+                      rows={2}
+                      value={editingQuote.notes || ''}
+                      onChange={(e) => setEditingQuote({ ...editingQuote, notes: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1236,16 +1298,24 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                 </div>
 
                 <div className="aq-form-grid-3">
-                  <div className="mercado-input-group">
+                  <div className="aq-field">
                     <label>WhatsApp comercial</label>
-                    <input
-                      type="text"
-                      value={editingBrand.whatsapp || ''}
-                      onChange={(e) => setEditingBrand({ ...editingBrand, whatsapp: e.target.value })}
-                      placeholder="50246741239"
-                    />
+                    <div className="aq-phone-wrap">
+                      <span className="aq-phone-prefix">🇬🇹 +502</span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={9}
+                        value={formatGtLocalDisplay(extractGtLocalDigits(editingBrand.whatsapp))}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+                          setEditingBrand({ ...editingBrand, whatsapp: digits ? `502${digits}` : '' });
+                        }}
+                        placeholder="4674-1239"
+                      />
+                    </div>
                   </div>
-                  <div className="mercado-input-group">
+                  <div className="aq-field">
                     <label>Correo electrónico</label>
                     <input
                       type="email"
@@ -1254,7 +1324,7 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                       placeholder="ventas@empresa.com"
                     />
                   </div>
-                  <div className="mercado-input-group">
+                  <div className="aq-field">
                     <label>Sitio web</label>
                     <input
                       type="text"
