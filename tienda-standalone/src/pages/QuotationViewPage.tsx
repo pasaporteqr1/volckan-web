@@ -322,6 +322,7 @@ export default function QuotationViewPage() {
 
         {/* Tabla Detallada de Productos */}
         <section className="quote-items-section">
+          <div className="quote-table-scroll">
           <table className="quote-items-table">
             <thead>
               <tr>
@@ -422,6 +423,7 @@ export default function QuotationViewPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
 
         {/* Bloque Inferior: Datos Bancarios + Totales */}
@@ -597,6 +599,26 @@ export default function QuotationViewPage() {
           </div>
         </footer>
       </article>
+
+      {/* Barra fija inferior solo en móvil para acceso inmediato al PDF y confirmación */}
+      <div className="quote-mobile-bottom-bar no-print">
+        <button
+          type="button"
+          className="quote-tb-btn primary"
+          onClick={handleDownloadPdf}
+          disabled={exportingPdf}
+        >
+          {exportingPdf ? '⏳ PDF…' : '📄 Descargar PDF'}
+        </button>
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="quote-tb-btn whatsapp"
+        >
+          💬 Confirmar
+        </a>
+      </div>
     </div>
   );
 }

@@ -517,11 +517,24 @@
 }
 
 @media (max-width: 680px) {
+  .aq-cards-grid {
+    grid-template-columns: 1fr;
+  }
   .aq-form-grid-2,
   .aq-form-grid-3,
   .aq-form-grid-4,
   .aq-item-editor-fields,
   .aq-item-editor-fields-5 {
     grid-template-columns: 1fr;
+  }
+  .aq-item-editor-top {
+    flex-wrap: wrap;
+  }
+  .aq-logo-upload-row {
+    flex-wrap: wrap;
+  }
+  .aq-item-mini-row {
+    flex-direction: column;
+    gap: 2px;
   }
 }

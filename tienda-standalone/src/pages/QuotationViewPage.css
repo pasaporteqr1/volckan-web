@@ -6,9 +6,17 @@
 .quote-page-shell {
   min-height: 100vh;
   background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%);
-  padding: 20px 16px 64px;
+  padding: 18px 16px 56px;
   color: #0f172a;
   font-family: var(--font-family-base, 'Plus Jakarta Sans', system-ui, sans-serif);
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.quote-page-shell *,
+.quote-page-shell *::before,
+.quote-page-shell *::after {
+  box-sizing: border-box;
 }
 
 /* Barra de acciones superior */
@@ -375,16 +383,22 @@
 
 /* Tabla de Productos */
 .quote-items-section {
-  padding: 14px 34px 20px;
+  padding: 12px 34px 18px;
+}
+
+.quote-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
 }
 
 .quote-items-table {
   width: 100%;
-  border-collapse: separate;
+  border-collapse: collapse;
   border-spacing: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  overflow: hidden;
+  background: #ffffff;
 }
 
 .quote-items-table thead tr {
@@ -403,19 +417,19 @@
 
 .quote-items-table th.col-idx,
 .quote-items-table td.col-idx {
-  width: 44px;
+  width: 38px;
   text-align: center;
 }
 
 .quote-items-table th.col-qty,
 .quote-items-table td.col-qty {
-  width: 84px;
+  width: 68px;
   text-align: center;
 }
 
 .quote-items-table th.col-disc,
 .quote-items-table td.col-disc {
-  width: 96px;
+  width: 86px;
   text-align: center;
   white-space: nowrap;
 }
@@ -426,7 +440,7 @@
 .quote-items-table td.col-net,
 .quote-items-table th.col-sub,
 .quote-items-table td.col-sub {
-  width: 112px;
+  width: 98px;
   text-align: right;
   white-space: nowrap;
 }
@@ -872,41 +886,484 @@
   color: var(--q-accent);
 }
 
-/* Responsive */
-@media (max-width: 760px) {
-  .quote-hero-header,
+/* Barra fija inferior exclusiva de móvil */
+.quote-mobile-bottom-bar {
+  display: none;
+}
+
+/* ==========================================================================
+   OPTIMIZACIÓN TABLET (≤ 900px)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .quote-hero-header {
+    padding: 22px 22px;
+    gap: 16px;
+  }
+  .quote-brand-block {
+    min-width: 0;
+  }
+  .quote-meta-card {
+    min-width: 210px;
+    padding: 13px 16px;
+  }
   .quote-info-grid,
-  .quote-items-section,
   .quote-bottom-grid {
-    padding-left: 18px;
-    padding-right: 18px;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .quote-items-section {
+    padding-left: 22px;
+    padding-right: 22px;
   }
   .quote-terms-qr-grid {
-    margin-left: 18px;
-    margin-right: 18px;
+    margin-left: 22px;
+    margin-right: 22px;
+  }
+  .quote-items-table th,
+  .quote-items-table td {
+    padding: 10px 9px;
+    font-size: 0.82rem;
+  }
+}
+
+/* ==========================================================================
+   OPTIMIZACIÓN MÓVIL COMPACTA (≤ 760px) — Cero desbordes y scroll reducido
+   ========================================================================== */
+@media (max-width: 760px) {
+  .quote-page-shell {
+    padding: 8px 8px 84px;
+  }
+
+  /* Barra superior delgada de 1 fila (sin sticky pesado) */
+  .quote-action-toolbar {
+    position: static;
+    margin-bottom: 8px;
+    padding: 7px 9px;
+    border-radius: 12px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .quote-action-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .quote-toolbar-left,
+  .quote-toolbar-right {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .quote-action-toolbar .quote-tb-btn.primary,
+  .quote-action-toolbar .quote-tb-btn.whatsapp {
+    display: none; /* Viven en la barra fija inferior al alcance del pulgar */
+  }
+  .quote-tb-btn {
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Barra inferior sticky con los 2 CTAs principales */
+  .quote-mobile-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1);
+  }
+  .quote-mobile-bottom-bar .quote-tb-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 11px 12px;
+    font-size: 0.86rem;
+    border-radius: 11px;
+  }
+
+  /* Hoja compacta sin desbordes */
+  .quote-commercial-sheet {
+    border-radius: 14px;
+    width: 100%;
+  }
+  .quote-tricolor-strip {
+    height: 5px;
+  }
+
+  /* Hero Header compacto */
+  .quote-hero-header {
+    padding: 14px 14px 12px;
+    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .quote-brand-block {
+    min-width: 0;
+    width: 100%;
+  }
+  .quote-brand-badge-row {
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .quote-role-pill,
+  .quote-via-pill {
+    font-size: 0.62rem;
+    padding: 2px 7px;
+  }
+  .quote-brand-identity {
+    gap: 10px;
+    align-items: center;
+  }
+  .quote-brand-monogram,
+  .quote-brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    font-size: 1.05rem;
+    padding: 4px;
+  }
+  .quote-brand-name {
+    font-size: 1.18rem;
+  }
+  .quote-brand-legal {
+    font-size: 0.66rem;
+    margin: 2px 0 0;
+    line-height: 1.25;
+  }
+  .quote-brand-tagline {
+    display: none;
+  }
+
+  /* Meta card compacta en 2 columnas */
+  .quote-meta-card {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+  }
+  .quote-meta-top-row {
+    margin-bottom: 3px;
+  }
+  .quote-doc-label {
+    font-size: 0.6rem;
+  }
+  .quote-doc-number {
+    font-size: 1.02rem;
+    margin-bottom: 6px;
+  }
+  .quote-meta-dates {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding-top: 6px;
+    font-size: 0.68rem;
+  }
+  .quote-meta-dates > div {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  /* Cliente + Resumen ultra compactos */
+  .quote-info-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px 12px 6px;
   }
-  .quote-signatures-grid {
-    padding: 14px 20px 20px;
-    gap: 20px;
+  .quote-info-card {
+    padding: 10px 12px;
+    border-radius: 11px;
   }
-  .quote-sheet-footer {
-    padding: 14px 18px;
+  .quote-card-eyebrow {
+    font-size: 0.6rem;
+    margin-bottom: 3px;
   }
-  .quote-info-grid,
-  .quote-bottom-grid {
-    grid-template-columns: 1fr;
+  .quote-client-name {
+    font-size: 1.08rem;
   }
-  .quote-items-table th.col-unit,
+  .quote-client-detail {
+    font-size: 0.75rem;
+    margin-top: 2px;
+  }
+  .quote-client-tags {
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .quote-client-tags span {
+    font-size: 0.68rem;
+    padding: 1px 6px;
+  }
+  .quote-summary-stats {
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .q-stat {
+    padding: 6px 4px;
+    border-radius: 8px;
+  }
+  .q-stat-val {
+    font-size: 0.92rem;
+  }
+  .q-stat-lbl {
+    font-size: 0.6rem;
+    margin-top: 1px;
+  }
+
+  /* TABLA -> TARJETAS COMPACTAS DE 2 FILAS (CERO DESBORDE HORIZONTAL) */
+  .quote-items-section {
+    padding: 8px 12px 10px;
+  }
+  .quote-table-scroll {
+    border: none;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .quote-items-table,
+  .quote-items-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .quote-items-table thead {
+    display: none;
+  }
+  .quote-items-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "desc qty"
+      "desc sub";
+    align-items: center;
+    gap: 4px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin-bottom: 8px;
+    background: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  }
+  .quote-items-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .quote-items-table td {
+    border: none;
+    padding: 0;
+  }
+  .quote-items-table td.col-idx,
   .quote-items-table td.col-unit,
-  .quote-items-table th.col-disc,
   .quote-items-table td.col-disc,
-  .quote-items-table th.col-net,
   .quote-items-table td.col-net {
     display: none;
   }
+  .quote-items-table td.col-desc {
+    grid-area: desc;
+    min-width: 0;
+  }
+  .quote-items-table td.col-qty {
+    grid-area: qty;
+    width: auto;
+    justify-self: end;
+    align-self: start;
+  }
+  .quote-items-table td.col-sub {
+    grid-area: sub;
+    width: auto;
+    justify-self: end;
+    align-self: end;
+    font-size: 0.9rem;
+    color: var(--q-primary);
+  }
+  .quote-qty-pill {
+    min-width: auto;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+  }
+  .quote-qty-pill::after {
+    content: " uds.";
+    font-weight: 600;
+    font-size: 0.64rem;
+    opacity: 0.85;
+  }
+  .quote-item-cell {
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .quote-item-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+  }
+  .quote-item-title {
+    font-size: 0.86rem;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .quote-item-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.71rem;
+    margin-top: 2px;
+  }
+  .quote-item-inline-meta {
+    gap: 4px;
+    margin-top: 4px;
+  }
   .quote-item-unit-mobile {
     display: inline-block;
+    font-size: 0.69rem;
+    padding: 1px 6px;
+  }
+  .quote-item-disc-badge,
+  .quote-catalog-badge {
+    font-size: 0.64rem;
+    padding: 1px 6px;
+  }
+
+  /* Totales arriba del bloque bancario en móvil para lectura instantánea */
+  .quote-bottom-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 4px 12px 12px;
+  }
+  .quote-totals-card {
+    order: -1;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .quote-totals-breakdown {
+    gap: 5px;
+  }
+  .quote-total-row {
+    font-size: 0.8rem;
+    padding-bottom: 5px;
+  }
+  .quote-grand-total-box {
+    padding: 12px 14px;
+    border-radius: 11px;
+  }
+  .grand-lbl {
+    font-size: 0.62rem;
+  }
+  .grand-curr {
+    font-size: 0.64rem;
+  }
+  .grand-val {
+    font-size: 1.22rem;
+  }
+  .quote-amount-words {
+    font-size: 0.66rem;
+    padding: 5px 8px;
+  }
+
+  /* Banco compacto en filas horizontales */
+  .quote-bank-card {
+    padding: 12px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .quote-bank-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 0.95rem;
+    border-radius: 8px;
+  }
+  .quote-bank-header h3 {
+    font-size: 0.86rem;
+  }
+  .quote-bank-rows {
+    gap: 5px;
+  }
+  .quote-bank-row {
+    padding: 6px 9px;
+    border-radius: 8px;
+  }
+  .bank-lbl {
+    font-size: 0.6rem;
+  }
+  .bank-val {
+    font-size: 0.78rem;
+    word-break: break-word;
+  }
+  .bank-account-num {
+    font-size: 0.98rem;
+  }
+  .quote-bank-note {
+    font-size: 0.69rem;
+  }
+
+  /* Condiciones + QR lado a lado compacto */
+  .quote-terms-qr-grid {
+    margin: 0 12px 12px;
+    grid-template-columns: 1fr 84px;
+    gap: 8px;
+    align-items: center;
+  }
+  .quote-terms-section {
+    padding: 9px 11px;
+    gap: 4px;
+    font-size: 0.71rem;
+    line-height: 1.35;
+    border-radius: 10px;
+  }
+  .quote-qr-box {
+    min-width: 0;
+    padding: 6px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+  .quote-qr-img {
+    width: 66px;
+    height: 66px;
+  }
+  .quote-qr-lbl {
+    font-size: 0.56rem;
+  }
+
+  /* Firmas compactas en 2 columnas */
+  .quote-signatures-grid {
+    padding: 12px 14px 14px;
+    gap: 16px;
+  }
+  .quote-sig-col strong {
+    font-size: 0.74rem;
+  }
+  .quote-sig-col span {
+    font-size: 0.62rem;
+  }
+
+  /* Pie de página compacto */
+  .quote-sheet-footer {
+    padding: 10px 12px;
+    font-size: 0.66rem;
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Micro-móviles (≤ 380px): apilar QR solo si no cabe cómodo */
+@media (max-width: 380px) {
+  .quote-terms-qr-grid {
+    grid-template-columns: 1fr;
+  }
+  .quote-qr-box {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .quote-qr-img {
+    width: 56px;
+    height: 56px;
   }
 }
 
