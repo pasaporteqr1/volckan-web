@@ -41,8 +41,12 @@ export interface QuotationItem {
   description?: string;
   image?: string;
   quantity: number;
+  /** Precio unitario publicado / base */
   unitPrice: number;
+  /** Descuento porcentual opcional sobre el precio unitario (0-100) */
   discountPercent?: number;
+  /** Descuento fijo opcional en Quetzales (o moneda) por cada unidad */
+  discountAmountPerUnit?: number;
 }
 
 export type QuotationStatus = 'borrador' | 'enviada' | 'aprobada' | 'vencida';
@@ -71,7 +75,12 @@ export interface Quotation {
 }
 
 export interface ResolvedQuotationItem extends QuotationItem {
+  /** Precio unitario publicado / base (manual o catálogo) */
   resolvedUnitPrice: number;
+  /** Descuento monetario aplicado por cada unidad */
+  discountPerUnit: number;
+  /** Precio unitario neto final después de descuentos */
+  netUnitPrice: number;
   resolvedImage?: string;
   grossTotal: number;
   discountAmount: number;
@@ -88,12 +97,13 @@ export interface QuotationTotals {
   pendingLinesCount: number;
   hasPendingPrices: boolean;
   hasAnyPrice: boolean;
+  hasAnyDiscount: boolean;
   depositAmount: number;
   balanceAmount: number;
 }
 
-export const QUOTATION_CACHE_VERSION = '2026-12-23-v2';
-export const BRAND_CACHE_VERSION = '2026-12-23-v2';
+export const QUOTATION_CACHE_VERSION = '2026-12-23-v3';
+export const BRAND_CACHE_VERSION = '2026-12-23-v3';
 
 export const BRAND_ROLE_LABELS: Record<BrandRole, string> = {
   fabricante: 'Marca Fabricante',
@@ -179,7 +189,8 @@ export const DEFAULT_QUOTATIONS: Quotation[] = [
         title: 'Lotería de las Leyendas',
         description: 'Juego cultural ilustrado de leyendas guatemaltecas · Edición Lluvia de Ideas Editorial',
         quantity: 50,
-        unitPrice: 50,
+        unitPrice: 65,
+        discountAmountPerUnit: 15,
         discountPercent: 0,
       },
       {
@@ -189,23 +200,33 @@ export const DEFAULT_QUOTATIONS: Quotation[] = [
         description: 'Edición especial ilustrada · Colección Lluvia de Ideas Editorial',
         quantity: 50,
         unitPrice: 0,
+        discountAmountPerUnit: 0,
         discountPercent: 0,
       },
     ],
     deliveryTime: 'Coordinación de entrega en 3 a 5 días hábiles posteriores a la confirmación del pedido.',
     paymentTerms: '50% de anticipo al confirmar la cotización y 50% contra entrega (depósito o transferencia bancaria).',
-    notes: 'Cotización comercial por volumen (100 unidades totales). Emitida por Lluvia de Ideas Editorial a través de volckan.mercado. Precios expresados en Quetzales (GTQ).',
+    notes: 'Cotización comercial por volumen (100 unidades totales). Incluye descuento especial de Q 15.00 por unidad sobre el precio publicado de la Lotería de las Leyendas (Q 65.00 → Q 50.00 c/u). Precios expresados en Quetzales (GTQ).',
     status: 'enviada',
     createdAt: '2026-12-23T13:24:00.000Z',
-    updatedAt: '2026-12-23T13:33:00.000Z',
+    updatedAt: '2026-12-23T13:42:00.000Z',
   },
 ];
 
+export function computeDiscountPerUnit(item: QuotationItem, resolvedUnitPrice?: number): number {
+  const unit = Math.max(0, resolvedUnitPrice !== undefined ? resolvedUnitPrice : item.unitPrice);
+  const fixedDisc = Math.max(0, item.discountAmountPerUnit || 0);
+  const pctDisc = Math.min(100, Math.max(0, item.discountPercent || 0));
+  const afterFixed = Math.max(0, unit - fixedDisc);
+  const pctAmount = afterFixed * (pctDisc / 100);
+  return Math.min(unit, fixedDisc + pctAmount);
+}
+
 export function computeQuotationLineTotal(item: QuotationItem, resolvedUnitPrice?: number): number {
-  const unit = resolvedUnitPrice !== undefined ? resolvedUnitPrice : item.unitPrice;
-  const gross = Math.max(0, item.quantity) * Math.max(0, unit);
-  const disc = Math.min(100, Math.max(0, item.discountPercent || 0));
-  return gross * (1 - disc / 100);
+  const unit = Math.max(0, resolvedUnitPrice !== undefined ? resolvedUnitPrice : item.unitPrice);
+  const discPerUnit = computeDiscountPerUnit(item, unit);
+  const netUnit = Math.max(0, unit - discPerUnit);
+  return Math.max(0, item.quantity) * netUnit;
 }
 
 export function resolveQuotationItemsAndTotals(
@@ -228,14 +249,19 @@ export function resolveQuotationItemsAndTotals(
 
     const isPriceFromCatalog = item.unitPrice <= 0 && Boolean(matchedProduct && matchedProduct.price > 0);
     const resolvedUnitPrice = item.unitPrice > 0 ? item.unitPrice : matchedProduct?.price || 0;
+    const discountPerUnit = resolvedUnitPrice > 0 ? computeDiscountPerUnit(item, resolvedUnitPrice) : 0;
+    const netUnitPrice = Math.max(0, resolvedUnitPrice - discountPerUnit);
     const resolvedImage = item.image || matchedProduct?.image;
-    const grossTotal = Math.max(0, item.quantity) * Math.max(0, resolvedUnitPrice);
-    const lineTotal = computeQuotationLineTotal(item, resolvedUnitPrice);
+    const qty = Math.max(0, item.quantity);
+    const grossTotal = qty * Math.max(0, resolvedUnitPrice);
+    const lineTotal = qty * netUnitPrice;
     const discountAmount = Math.max(0, grossTotal - lineTotal);
 
     return {
       ...item,
       resolvedUnitPrice,
+      discountPerUnit,
+      netUnitPrice,
       resolvedImage,
       grossTotal,
       discountAmount,
@@ -252,6 +278,7 @@ export function resolveQuotationItemsAndTotals(
   const pendingLinesCount = items.length - pricedLinesCount;
   const hasPendingPrices = pendingLinesCount > 0;
   const hasAnyPrice = pricedLinesCount > 0;
+  const hasAnyDiscount = items.some((it) => it.discountPerUnit > 0);
 
   const pct = Math.min(100, Math.max(0, quotation.depositPercent || 0));
   const depositAmount = pct > 0 ? grandTotal * (pct / 100) : 0;
@@ -268,6 +295,7 @@ export function resolveQuotationItemsAndTotals(
       pendingLinesCount,
       hasPendingPrices,
       hasAnyPrice,
+      hasAnyDiscount,
       depositAmount,
       balanceAmount,
     },

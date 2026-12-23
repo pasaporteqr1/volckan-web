@@ -415,17 +415,31 @@
 
 .quote-items-table th.col-disc,
 .quote-items-table td.col-disc {
-  width: 78px;
+  width: 96px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .quote-items-table th.col-unit,
 .quote-items-table td.col-unit,
+.quote-items-table th.col-net,
+.quote-items-table td.col-net,
 .quote-items-table th.col-sub,
 .quote-items-table td.col-sub {
-  width: 136px;
+  width: 112px;
   text-align: right;
   white-space: nowrap;
+}
+
+.quote-price-struck {
+  color: #64748b;
+  text-decoration: line-through;
+  font-size: 0.82rem;
+}
+
+.quote-net-unit {
+  color: var(--q-primary);
+  font-weight: 800;
 }
 
 .quote-items-table tbody tr {
@@ -886,7 +900,9 @@
   .quote-items-table th.col-unit,
   .quote-items-table td.col-unit,
   .quote-items-table th.col-disc,
-  .quote-items-table td.col-disc {
+  .quote-items-table td.col-disc,
+  .quote-items-table th.col-net,
+  .quote-items-table td.col-net {
     display: none;
   }
   .quote-item-unit-mobile {

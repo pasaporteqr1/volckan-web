@@ -67,7 +67,7 @@ export default function QuotationViewPage() {
 
   const statusMeta = QUOTATION_STATUS_META[quotation.status] || QUOTATION_STATUS_META.enviada;
   const validUntilIso = addDaysIso(quotation.issueDate, quotation.validDays || 15);
-  const showDiscountCol = resolvedItems.some((it) => (it.discountPercent || 0) > 0);
+  const showDiscountCol = totals.hasAnyDiscount;
   const hasDeposit = Boolean(quotation.depositPercent && quotation.depositPercent > 0 && totals.hasAnyPrice);
 
   const shareUrl = useMemo(() => {
@@ -132,8 +132,9 @@ export default function QuotationViewPage() {
       });
       soundEffects.playSuccessFanfare();
     } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
       console.error('Error generando PDF de cotización:', err);
-      alert('No se pudo generar el PDF automáticamente. Puedes usar el botón "Imprimir" y elegir "Guardar como PDF".');
+      alert(`No se pudo descargar el PDF (${detail}). Intenta recargar la página con Ctrl+Shift+R.`);
     } finally {
       setExportingPdf(false);
     }
@@ -327,8 +328,9 @@ export default function QuotationViewPage() {
                 <th className="col-idx">#</th>
                 <th className="col-desc">Producto / Descripción</th>
                 <th className="col-qty">Cant.</th>
-                <th className="col-unit">Precio Unit.</th>
-                {showDiscountCol && <th className="col-disc">Desc.</th>}
+                <th className="col-unit">{showDiscountCol ? 'P. Public.' : 'Precio Unit.'}</th>
+                {showDiscountCol && <th className="col-disc">Desc. c/u</th>}
+                {showDiscountCol && <th className="col-net">P. Final</th>}
                 <th className="col-sub">Subtotal</th>
               </tr>
             </thead>
@@ -353,17 +355,22 @@ export default function QuotationViewPage() {
                         <div className="quote-item-inline-meta">
                           <span className="quote-item-unit-mobile">
                             {item.resolvedUnitPrice > 0
-                              ? `${formatMoney(quotation.currency, item.resolvedUnitPrice)} c/u`
+                              ? item.discountPerUnit > 0
+                                ? `${formatMoney(quotation.currency, item.resolvedUnitPrice)} → ${formatMoney(quotation.currency, item.netUnitPrice)} c/u`
+                                : `${formatMoney(quotation.currency, item.resolvedUnitPrice)} c/u`
                               : 'Precio por definir'}
                           </span>
                           {item.isPriceFromCatalog && (
                             <span className="quote-catalog-badge">Precio catálogo</span>
                           )}
-                          {item.discountPercent && item.discountPercent > 0 ? (
+                          {item.discountPerUnit > 0 && (
                             <span className="quote-item-disc-badge">
-                              -{item.discountPercent}% desc.
+                              -{formatMoney(quotation.currency, item.discountPerUnit)} c/u
+                              {item.discountAmountPerUnit && item.discountPercent
+                                ? ` (-${item.discountPercent}%)`
+                                : ''}
                             </span>
-                          ) : null}
+                          )}
                         </div>
                       </div>
                     </div>
@@ -372,14 +379,35 @@ export default function QuotationViewPage() {
                     <span className="quote-qty-pill">{item.quantity}</span>
                   </td>
                   <td className="col-unit">
-                    {item.resolvedUnitPrice > 0
-                      ? formatMoney(quotation.currency, item.resolvedUnitPrice)
-                      : <span className="quote-price-pending">Por definir</span>}
+                    {item.resolvedUnitPrice > 0 ? (
+                      item.discountPerUnit > 0 ? (
+                        <span className="quote-price-struck">
+                          {formatMoney(quotation.currency, item.resolvedUnitPrice)}
+                        </span>
+                      ) : (
+                        formatMoney(quotation.currency, item.resolvedUnitPrice)
+                      )
+                    ) : (
+                      <span className="quote-price-pending">Por definir</span>
+                    )}
                   </td>
                   {showDiscountCol && (
                     <td className="col-disc">
-                      {item.discountPercent && item.discountPercent > 0 ? (
-                        <span className="quote-item-disc-badge">-{item.discountPercent}%</span>
+                      {item.discountPerUnit > 0 ? (
+                        <span className="quote-item-disc-badge">
+                          -{formatMoney(quotation.currency, item.discountPerUnit)}
+                        </span>
+                      ) : (
+                        <span className="quote-price-pending">—</span>
+                      )}
+                    </td>
+                  )}
+                  {showDiscountCol && (
+                    <td className="col-net">
+                      {item.resolvedUnitPrice > 0 ? (
+                        <strong className="quote-net-unit">
+                          {formatMoney(quotation.currency, item.netUnitPrice)}
+                        </strong>
                       ) : (
                         <span className="quote-price-pending">—</span>
                       )}

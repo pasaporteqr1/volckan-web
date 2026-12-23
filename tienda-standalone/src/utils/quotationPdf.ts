@@ -52,8 +52,13 @@ function safePdfText(input: string): string {
 async function tryLoadImageAsDataUrl(url?: string): Promise<string | null> {
   if (!url) return null;
   if (url.startsWith('data:image/')) return url;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
   try {
-    const res = await fetch(url, { mode: 'cors' });
+    const res = await fetch(url, {
+      mode: 'cors',
+      signal: controller?.signal,
+    });
     if (!res.ok) return null;
     const blob = await res.blob();
     return await new Promise<string | null>((resolve) => {
@@ -64,6 +69,25 @@ async function tryLoadImageAsDataUrl(url?: string): Promise<string | null> {
     });
   } catch {
     return null;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
+function triggerPdfDownload(pdf: jsPDF, fileName: string): void {
+  try {
+    const blob = pdf.output('blob');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch {
+    pdf.save(fileName);
   }
 }
 
@@ -337,13 +361,14 @@ export async function generateQuotationPdf({
   y += infoH + 7;
 
   // --- TABLA DE PRODUCTOS ---
-  const showDiscountCol = items.some((it) => (it.discountPercent || 0) > 0);
+  const showDiscountCol = items.some((it) => it.discountPerUnit > 0);
   const colIdxW = 9;
-  const colQtyW = 16;
-  const colUnitW = 28;
-  const colDiscW = showDiscountCol ? 16 : 0;
-  const colSubW = 30;
-  const colDescW = contentW - colIdxW - colQtyW - colUnitW - colDiscW - colSubW;
+  const colQtyW = 14;
+  const colUnitW = 24;
+  const colDiscW = showDiscountCol ? 22 : 0;
+  const colNetW = showDiscountCol ? 24 : 0;
+  const colSubW = 28;
+  const colDescW = contentW - colIdxW - colQtyW - colUnitW - colDiscW - colNetW - colSubW;
 
   const drawTableHeader = (topY: number) => {
     pdf.setFillColor(...dark);
@@ -353,7 +378,7 @@ export async function generateQuotationPdf({
 
     pdf.setTextColor(255, 255, 255);
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(7);
+    pdf.setFontSize(6.6);
 
     let cx = marginX;
     pdf.text('#', cx + colIdxW / 2, topY + 5.6, { align: 'center' });
@@ -362,11 +387,13 @@ export async function generateQuotationPdf({
     cx += colDescW;
     pdf.text('CANT.', cx + colQtyW / 2, topY + 5.6, { align: 'center' });
     cx += colQtyW;
-    pdf.text('PRECIO UNIT.', cx + colUnitW - 2, topY + 5.6, { align: 'right' });
+    pdf.text(showDiscountCol ? 'P. PUBLIC.' : 'PRECIO UNIT.', cx + colUnitW - 2, topY + 5.6, { align: 'right' });
     cx += colUnitW;
     if (showDiscountCol) {
-      pdf.text('DESC.', cx + colDiscW / 2, topY + 5.6, { align: 'center' });
+      pdf.text('DESC. C/U', cx + colDiscW / 2, topY + 5.6, { align: 'center' });
       cx += colDiscW;
+      pdf.text('P. FINAL', cx + colNetW - 2, topY + 5.6, { align: 'right' });
+      cx += colNetW;
     }
     pdf.text('SUBTOTAL', cx + colSubW - 3, topY + 5.6, { align: 'right' });
     return topY + 8.5;
@@ -434,32 +461,55 @@ export async function generateQuotationPdf({
     pdf.text(String(item.quantity), cx + colQtyW / 2, qtyMidY + 1.2, { align: 'center' });
     cx += colQtyW;
 
-    // Precio Unitario
+    // Precio Publicado
     if (item.resolvedUnitPrice > 0) {
       pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(8.2);
-      pdf.setTextColor(...slate);
-      pdf.text(safePdfText(formatMoney(quotation.currency, item.resolvedUnitPrice)), cx + colUnitW - 2, qtyMidY + 1.2, { align: 'right' });
+      pdf.setFontSize(8);
+      pdf.setTextColor(...(item.discountPerUnit > 0 ? muted : slate));
+      const pubText = safePdfText(formatMoney(quotation.currency, item.resolvedUnitPrice));
+      pdf.text(pubText, cx + colUnitW - 2, qtyMidY + 1.2, { align: 'right' });
+      if (item.discountPerUnit > 0) {
+        const pubW = pdf.getTextWidth(pubText);
+        pdf.setDrawColor(...muted);
+        pdf.setLineWidth(0.25);
+        pdf.line(cx + colUnitW - 2 - pubW, qtyMidY + 0.1, cx + colUnitW - 2, qtyMidY + 0.1);
+      }
     } else {
       pdf.setFont('helvetica', 'italic');
-      pdf.setFontSize(7.4);
+      pdf.setFontSize(7.2);
       pdf.setTextColor(...muted);
       pdf.text('Por definir', cx + colUnitW - 2, qtyMidY + 1.2, { align: 'right' });
     }
     cx += colUnitW;
 
-    // Descuento %
+    // Descuento c/u + Precio Final Neto
     if (showDiscountCol) {
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(7.8);
-      if (item.discountPercent && item.discountPercent > 0) {
+      if (item.discountPerUnit > 0) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(7.3);
         pdf.setTextColor(...secondary);
-        pdf.text(`-${item.discountPercent}%`, cx + colDiscW / 2, qtyMidY + 1.2, { align: 'center' });
+        const discLabel = `-${formatMoney(quotation.currency, item.discountPerUnit)}`;
+        pdf.text(safePdfText(discLabel), cx + colDiscW / 2, qtyMidY + 1.2, { align: 'center' });
       } else {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.6);
         pdf.setTextColor(...muted);
         pdf.text('-', cx + colDiscW / 2, qtyMidY + 1.2, { align: 'center' });
       }
       cx += colDiscW;
+
+      if (item.resolvedUnitPrice > 0) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8.1);
+        pdf.setTextColor(...primary);
+        pdf.text(safePdfText(formatMoney(quotation.currency, item.netUnitPrice)), cx + colNetW - 2, qtyMidY + 1.2, { align: 'right' });
+      } else {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.6);
+        pdf.setTextColor(...muted);
+        pdf.text('-', cx + colNetW - 2, qtyMidY + 1.2, { align: 'right' });
+      }
+      cx += colNetW;
     }
 
     // Subtotal
@@ -768,5 +818,5 @@ export async function generateQuotationPdf({
   }
 
   const safeClient = quotation.clientName.replace(/[^a-zA-Z0-9_-]+/g, '-');
-  pdf.save(`Cotizacion-${quotation.quoteNumber}-${safeClient}.pdf`);
+  triggerPdfDownload(pdf, `Cotizacion-${quotation.quoteNumber}-${safeClient}.pdf`);
 }

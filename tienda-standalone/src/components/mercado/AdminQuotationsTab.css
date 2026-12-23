@@ -479,11 +479,49 @@
   gap: 10px;
 }
 
+.aq-mini-disc {
+  color: #047857;
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.aq-item-editor-fields-5 {
+  display: grid;
+  grid-template-columns: 2fr 0.65fr 0.95fr 0.95fr 0.7fr;
+  gap: 8px;
+}
+
+.aq-mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aq-mini-field label {
+  font-size: 0.67rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.aq-mini-field input {
+  padding: 7px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #0f172a;
+  background: #ffffff;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 @media (max-width: 680px) {
   .aq-form-grid-2,
   .aq-form-grid-3,
   .aq-form-grid-4,
-  .aq-item-editor-fields {
+  .aq-item-editor-fields,
+  .aq-item-editor-fields-5 {
     grid-template-columns: 1fr;
   }
 }

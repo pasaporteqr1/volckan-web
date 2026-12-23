@@ -4,6 +4,7 @@ import { useStoreConfig } from '../../context/StoreConfigContext';
 import {
   BRAND_ROLE_LABELS,
   QUOTATION_STATUS_META,
+  computeDiscountPerUnit,
   computeQuotationLineTotal,
   formatMoney,
   resolveQuotationItemsAndTotals,
@@ -478,7 +479,14 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                   <div className="aq-quote-items-preview">
                     {resolvedItems.map((it) => (
                       <div key={it.id} className="aq-item-mini-row">
-                        <span>{it.quantity} × {it.title}</span>
+                        <span>
+                          {it.quantity} × {it.title}
+                          {it.discountPerUnit > 0 && (
+                            <small className="aq-mini-disc">
+                              {' '}(-{formatMoney(quote.currency, it.discountPerUnit)} c/u)
+                            </small>
+                          )}
+                        </span>
                         <strong className={it.resolvedUnitPrice > 0 ? '' : 'aq-pending-lbl'}>
                           {it.resolvedUnitPrice > 0
                             ? formatMoney(quote.currency, it.lineTotal)
@@ -833,6 +841,8 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
 
                   {editingQuote.items.map((item, idx) => {
                     const lineSub = computeQuotationLineTotal(item);
+                    const discPerUnit = computeDiscountPerUnit(item);
+                    const netUnit = Math.max(0, item.unitPrice - discPerUnit);
                     return (
                       <div key={item.id} className="aq-item-editor-row">
                         <div className="aq-item-editor-top">
@@ -850,7 +860,11 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                             ))}
                           </select>
                           <span className="aq-item-live-sub">
-                            {item.unitPrice > 0 ? formatMoney(editingQuote.currency, lineSub) : 'Por definir'}
+                            {item.unitPrice > 0
+                              ? discPerUnit > 0
+                                ? `${formatMoney(editingQuote.currency, netUnit)} c/u · ${formatMoney(editingQuote.currency, lineSub)}`
+                                : formatMoney(editingQuote.currency, lineSub)
+                              : 'Por definir'}
                           </span>
                           {editingQuote.items.length > 1 && (
                             <button
@@ -863,40 +877,59 @@ export default function AdminQuotationsTab({ initialQuoteId, onShowToast }: Admi
                           )}
                         </div>
 
-                        <div className="aq-item-editor-fields">
-                          <input
-                            type="text"
-                            placeholder="Nombre del producto *"
-                            value={item.title}
-                            onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
-                            required
-                          />
-                          <input
-                            type="number"
-                            min={1}
-                            placeholder="Cant."
-                            value={item.quantity}
-                            onChange={(e) => handleUpdateQuoteItem(item.id, { quantity: Math.max(1, Number(e.target.value) || 1) })}
-                            title="Cantidad"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            placeholder="Precio Unit. (Q)"
-                            value={item.unitPrice}
-                            onChange={(e) => handleUpdateQuoteItem(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })}
-                            title="Precio unitario en Quetzales"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            placeholder="Desc %"
-                            value={item.discountPercent || 0}
-                            onChange={(e) => handleUpdateQuoteItem(item.id, { discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                            title="Porcentaje de descuento"
-                          />
+                        <div className="aq-item-editor-fields-5">
+                          <div className="aq-mini-field title">
+                            <label>Producto *</label>
+                            <input
+                              type="text"
+                              placeholder="Nombre del producto"
+                              value={item.title}
+                              onChange={(e) => handleUpdateQuoteItem(item.id, { title: e.target.value })}
+                              required
+                            />
+                          </div>
+                          <div className="aq-mini-field">
+                            <label>Cant.</label>
+                            <input
+                              type="number"
+                              min={1}
+                              value={item.quantity}
+                              onChange={(e) => handleUpdateQuoteItem(item.id, { quantity: Math.max(1, Number(e.target.value) || 1) })}
+                            />
+                          </div>
+                          <div className="aq-mini-field">
+                            <label>P. Public. (Q)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={item.unitPrice}
+                              onChange={(e) => handleUpdateQuoteItem(item.id, { unitPrice: Math.max(0, Number(e.target.value) || 0) })}
+                              title="Precio publicado unitario en Quetzales"
+                            />
+                          </div>
+                          <div className="aq-mini-field">
+                            <label>Desc. Q c/u</label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={item.discountAmountPerUnit || 0}
+                              onChange={(e) => handleUpdateQuoteItem(item.id, { discountAmountPerUnit: Math.max(0, Number(e.target.value) || 0) })}
+                              title="Descuento fijo en Quetzales por cada unidad"
+                            />
+                          </div>
+                          <div className="aq-mini-field">
+                            <label>Desc. %</label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={item.discountPercent || 0}
+                              onChange={(e) => handleUpdateQuoteItem(item.id, { discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                              title="Descuento porcentual adicional"
+                            />
+                          </div>
                         </div>
 
                         <input
